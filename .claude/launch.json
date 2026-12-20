@@ -1,0 +1,31 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "happy-tutor",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "happy-tutor-bedrock",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "LLM_PROVIDER=bedrock",
+        "EMBEDDINGS_PROVIDER=bedrock",
+        "AWS_REGION=us-east-1",
+        "DATA_DIR=.data-bedrock",
+        "BEDROCK_ADVANCED_MODEL_ID=global.anthropic.claude-haiku-5-5",
+        "ADVANCED_MODEL_MIN_AGE=19",
+        "npm", "run", "dev", "--", "--port", "3002"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "bedrock-smoke-test",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "AWS_REGION=us-east-1 node scripts/bedrock-smoke-test.mjs; echo SMOKE_TEST_DONE; python3 -m http.server 3003 --bind 127.0.0.1"],
+      "port": 3003
+    }
+  ]
+}

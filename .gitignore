@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.*
+!.env.example
+.data*/
+infra/node_modules/
+infra/cdk.out/
+.DS_Store
+
+# Local Claude Code settings (may contain tokens) - never commit
+settings.local.json

@@ -9,8 +9,8 @@ new HappyTutorStack(app, "HappyTutor", {
     region: process.env.CDK_DEFAULT_REGION ?? "us-east-1",
   },
   // Younger students get the cheaper chat model; older students and photo reading get the advanced one.
-  bedrockChatModelId: app.node.tryGetContext("bedrockChatModelId") ?? "global.anthropic.claude-haiku-5-5",
-  bedrockAdvancedModelId: app.node.tryGetContext("bedrockAdvancedModelId") ?? "anthropic.claude-sonnet-5",
+  bedrockChatModelId: app.node.tryGetContext("bedrockChatModelId") ?? "global.amazon.nova-2-lite-v1:0",
+  bedrockAdvancedModelId: app.node.tryGetContext("bedrockAdvancedModelId") ?? "global.amazon.nova-2-lite-v1:0",
   advancedModelMinAge: Number(app.node.tryGetContext("advancedModelMinAge") ?? 15),
   bedrockFallbackModelId: app.node.tryGetContext("bedrockFallbackModelId") ?? "",
 });

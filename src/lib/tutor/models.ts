@@ -1,5 +1,10 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
+/** Amazon Nova models (any prefix) are called through the Bedrock Converse API. */
+export function isNovaModel(model: string): boolean {
+  return /(^|\.)amazon\.nova-/.test(model);
+}
+
 /**
  * Bedrock serves Claude on two endpoints. Model IDs with an inference-profile
  * prefix (global., us., eu., ...) or an ARN go to bedrock-runtime InvokeModel;

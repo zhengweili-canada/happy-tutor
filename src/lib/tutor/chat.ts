@@ -23,10 +23,13 @@ import { retrieve } from "@/lib/rag/retrieve";
 import type { ChatEvent, UiConversation, UiMessage } from "@/lib/chat-types";
 import { buildPersonaUpdate, buildSystemPrompt, buildUserTurn, citedNumbers, type Excerpt } from "./prompt";
 import { mockReply, mockTokens } from "./mock";
-import { adaptMessagesForModel, usesInvokeModel } from "./models";
+import { adaptMessagesForModel, isNovaModel, usesInvokeModel } from "./models";
+import { streamNova } from "@/lib/llm/nova";
 import { chatModelFor } from "./routing";
 
 const MAX_TOKENS = 32000;
+/** Nova replies have no thinking, so a smaller cap is plenty for a tutoring answer. */
+const NOVA_MAX_TOKENS = 4096;
 const MAX_HISTORY_MESSAGES = 200;
 
 export const REFUSAL_REPLY =
@@ -115,6 +118,7 @@ async function* streamClaude(
   system: string,
   messages: Anthropic.MessageParam[],
 ): AsyncGenerator<ChatEvent, ModelResult> {
+  if (isNovaModel(model)) return yield* streamNovaReply(model, system, messages);
   const client = claude(model)!;
   const invoke = usesInvokeModel(model);
   const stream = client.messages.stream({
@@ -144,6 +148,31 @@ async function* streamClaude(
     model: final.model,
     refused: final.stop_reason === "refusal",
   };
+}
+
+/**
+ * Streams one reply from an Amazon Nova model (Bedrock Converse API).
+ * Settings changes go in as tagged notes and Claude's thinking blocks from
+ * earlier turns are dropped, so a conversation can move between Claude and Nova.
+ */
+async function* streamNovaReply(
+  model: string,
+  system: string,
+  messages: Anthropic.MessageParam[],
+): AsyncGenerator<ChatEvent, ModelResult> {
+  const stream = streamNova({
+    model,
+    system,
+    messages: adaptMessagesForModel(messages, model),
+    maxTokens: NOVA_MAX_TOKENS,
+  });
+  let next = await stream.next();
+  while (!next.done) {
+    yield { type: "delta", text: next.value };
+    next = await stream.next();
+  }
+  const { text, refused } = next.value;
+  return { text, content: [{ type: "text", text }], model, refused };
 }
 
 /**

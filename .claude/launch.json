@@ -15,8 +15,6 @@
         "EMBEDDINGS_PROVIDER=bedrock",
         "AWS_REGION=us-east-1",
         "DATA_DIR=.data-bedrock",
-        "BEDROCK_ADVANCED_MODEL_ID=global.anthropic.claude-haiku-5-5",
-        "ADVANCED_MODEL_MIN_AGE=19",
         "npm", "run", "dev", "--", "--port", "3002"
       ],
       "port": 3002
@@ -24,7 +22,7 @@
     {
       "name": "bedrock-smoke-test",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "AWS_REGION=us-east-1 node scripts/bedrock-smoke-test.mjs; echo SMOKE_TEST_DONE; python3 -m http.server 3003 --bind 127.0.0.1"],
+      "runtimeArgs": ["-c", "AWS_REGION=us-east-1 node scripts/bedrock-smoke-test.mjs; echo SMOKE_TEST_DONE; mkdir -p \"$TMPDIR/happy-tutor-smoke\" && python3 -m http.server 3003 --bind 127.0.0.1 --directory \"$TMPDIR/happy-tutor-smoke\""],
       "port": 3003
     }
   ]

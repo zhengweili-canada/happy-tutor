@@ -5,14 +5,14 @@ This guide takes you from an AWS account to a running Happy Tutor at an HTTPS UR
 - **Part A** turns on the Bedrock models and runs the app on your laptop against them (about 20 minutes).
 - **Part B** deploys the whole thing to AWS with one CDK command (about 30 minutes, mostly waiting).
 
-All commands assume **us-east-1**. You can use another region if Claude Haiku 5.5, Claude Sonnet 5 and Titan Text Embeddings V2 are all offered there; change the region everywhere below.
+All commands assume **us-east-1**. You can use another region if Amazon Nova 2 Lite (or the Claude models you plan to use) and Titan Text Embeddings V2 are offered there; change the region everywhere below.
 
 ## What gets created
 
 | Piece | AWS service | Notes |
 |---|---|---|
-| Tutor, students under 15 | Amazon Bedrock: Claude Haiku 5.5 | Billed per token (cheapest) |
-| Tutor, students 15+, reading photos | Amazon Bedrock: Claude Sonnet 5 | Billed per token |
+| Tutor and reading photos (default) | Amazon Bedrock: Amazon Nova 2 Lite | Billed per token; no extra access steps |
+| Tutor once Claude access is granted (optional) | Amazon Bedrock: Claude Haiku 5.5 (under 15), Claude Sonnet 5 (15+, photos) | Billed per token |
 | Search embeddings | Amazon Bedrock: Titan Text Embeddings V2 | Billed per token, very cheap |
 | Safety filter | Amazon Bedrock Guardrails | Checks every student message |
 | Users, chats, search index | DynamoDB (1 table, on-demand) | Point-in-time recovery on |
@@ -43,6 +43,8 @@ To halve the Fargate cost while testing, set `desiredCount: 1` and `minCapacity:
 A typical tutoring turn (about 4,000 tokens in, 500 out) costs roughly **0.07¢ on Haiku** and **1.3¢ on Sonnet** (my estimates). Change the age split with `ADVANCED_MODEL_MIN_AGE` (default 15).
 
 ---
+
+> **Amazon Nova works without the Claude steps.** The app uses Amazon Nova 2 Lite by default. Nova needs no use-case form, Marketplace agreement or quota request, so you can skip A2–A4 and go straight to A5–A6. Do A2–A4 only to switch to Claude later, by setting `BEDROCK_CHAT_MODEL_ID=global.anthropic.claude-haiku-5-5` and `BEDROCK_ADVANCED_MODEL_ID=anthropic.claude-sonnet-5` (or the matching `-c bedrockChatModelId=… -c bedrockAdvancedModelId=…` options for `cdk deploy`).
 
 ## Part A: Turn on Bedrock and test locally
 
@@ -177,7 +179,7 @@ npm install
 node scripts/bedrock-smoke-test.mjs
 ```
 
-You should see `PASS` for the chat model (Haiku 5.5), the advanced model (Sonnet 5) and the embeddings.
+You should see `PASS` for the chat model, the advanced model (both Amazon Nova 2 Lite by default, or the Claude models if you've switched) and the embeddings.
 
 ### A6. Run the app on your laptop against Bedrock
 
@@ -258,7 +260,8 @@ HappyTutor.GuardrailId = ...
 
 **Options** (pass with `-c`):
 
-- Haiku 5.5 for everything (cheapest, photos read by Haiku too): `npx cdk deploy -c advancedModelMinAge=19 -c bedrockAdvancedModelId=global.anthropic.claude-haiku-5-5`
+- Switch to Claude once your account has access: `npx cdk deploy -c bedrockChatModelId=global.anthropic.claude-haiku-5-5 -c bedrockAdvancedModelId=anthropic.claude-sonnet-5`
+- Claude Haiku 5.5 for everything: `npx cdk deploy -c bedrockChatModelId=global.anthropic.claude-haiku-5-5 -c bedrockAdvancedModelId=global.anthropic.claude-haiku-5-5`
 - Change the age split: `npx cdk deploy -c advancedModelMinAge=13` (use `4` to send everyone to the advanced model, `19` to send nobody)
 - Different models: `npx cdk deploy -c bedrockChatModelId=anthropic.claude-haiku-5-5 -c bedrockAdvancedModelId=anthropic.claude-opus-5-5`
 - A model to retry with when the tutor declines: `npx cdk deploy -c bedrockFallbackModelId=anthropic.claude-sonnet-5-5`
@@ -328,7 +331,7 @@ These steps permanently delete all user data.
 | `404 The model 'anthropic.claude-haiku-5-5' does not exist` | Haiku 5.5 isn't served on the Mantle endpoint in us-east-1. Use the ID `global.anthropic.claude-haiku-5-5` (the default): the `global.` prefix makes the app call it through InvokeModel. Its quota is **Global cross-region model inference tokens per minute for Anthropic Claude Haiku 5.5**. |
 | `get-use-case-for-model-access`: "You have not filled out the request form" | A3 hasn't been done for this account. |
 | `AccessDeniedException` mentioning `aws-marketplace` | Your user lacks the A2 permissions. |
-| `404 The model 'anthropic.claude-haiku-5-5' does not exist` | Most likely Haiku 5.5 hasn't been granted to this account (see the note under A4). Request access, or set `ADVANCED_MODEL_MIN_AGE=4` to use Sonnet 5 for everyone until it is. |
+| `404 The model 'anthropic.claude-haiku-5-5' does not exist` | Haiku 5.5 isn't served on the Mantle endpoint in us-east-1. Use the ID `global.anthropic.claude-haiku-5-5`: the `global.` prefix makes the app call it through InvokeModel. Or stay on the default Amazon Nova 2 Lite. |
 | `AccessDeniedException` for `bedrock-mantle` or `bedrock:InvokeModel` in the ECS logs | The task role is missing a permission. The stack grants `bedrock-mantle:CreateInference` (the action Claude on Bedrock uses) and `bedrock:InvokeModel` (Titan). Check `infra/lib/happy-tutor-stack.ts`. |
 | `cdk deploy` fails while building the image | Docker Desktop isn't running, or (on Intel) ARM emulation isn't available; see the note in B3. |
 | ECS tasks keep restarting | Look at the ECS logs. `SESSION_SECRET must be set` means the secret wasn't injected; `S3_BUCKET must be set` means an environment variable is missing. |

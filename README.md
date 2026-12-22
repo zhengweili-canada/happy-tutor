@@ -15,7 +15,7 @@ Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3*
   - A picture attached to a message is also shown to Claude for that turn.
 - **A RAG index for each user.** Files are chunked, embedded and stored under the user's own partition. Each question retrieves the best passages from *that* child's library. Files attached to the current message always contribute passages. Replies cite their sources as numbered chips that open the original file.
 - **Age-adaptive persona.** Five age bands, each with its own vocabulary, sentence length, use of emoji and depth. Teaching is Socratic: hints first, then a worked example. Settings can change mid-chat: the change is appended to the conversation (as a system message, or as a tagged note for models such as Claude Sonnet 5 that don't accept those), so the system prompt is never rewritten.
-- **Cost-aware model routing.** Students under 15 chat with Claude Haiku 5.5 (about 1/20th the price). Students 15 and older, and all photo and scan reading, use Claude Sonnet 5. The cut-off age is one setting. On Bedrock, Haiku 5.5 needs its own access grant; see [docs/aws-setup.md](docs/aws-setup.md).
+- **Choice of models.** By default the tutor runs on **Amazon Nova 2 Lite** (Bedrock Converse API), which needs no extra model access. Claude can be switched on with two settings once the AWS account has access: Claude Haiku 5.5 for students under 15 and Claude Sonnet 5 for older students and photo reading (the cut-off age is one setting). See [docs/aws-setup.md](docs/aws-setup.md).
 - **Child safety.** A child-safety system prompt (no personal data, signposting to trusted adults, no doing homework for them), an optional Bedrock Guardrail on every student message, and a friendly redirect (after an optional retry on a fallback model) when Claude declines a request.
 - **My library.** Lists, opens and deletes documents, and "Ask about it" attaches a document to the next message.
 
@@ -126,8 +126,8 @@ See [`env.example`](env.example) for every setting. The main ones:
 | Variable | Default | Meaning |
 |---|---|---|
 | `LLM_PROVIDER` | `mock` | `bedrock`, `anthropic` or `mock` |
-| `BEDROCK_CHAT_MODEL_ID` | `global.anthropic.claude-haiku-5-5` | Tutor for students younger than `ADVANCED_MODEL_MIN_AGE`. IDs with a `global.`/`us.` prefix are called through Bedrock InvokeModel (Haiku 5.5 is only offered there); plain IDs use the Mantle endpoint |
-| `BEDROCK_ADVANCED_MODEL_ID` | `anthropic.claude-sonnet-5` | Tutor for older students, and the model that reads photos and scans |
+| `BEDROCK_CHAT_MODEL_ID` | `global.amazon.nova-2-lite-v1:0` | Tutor for students younger than `ADVANCED_MODEL_MIN_AGE`. Nova IDs use the Converse API; Claude IDs with a `global.`/`us.` prefix (e.g. `global.anthropic.claude-haiku-5-5`) use InvokeModel; plain Claude IDs use the Mantle endpoint |
+| `BEDROCK_ADVANCED_MODEL_ID` | `global.amazon.nova-2-lite-v1:0` | Tutor for older students, and the model that reads photos and scans |
 | `ADVANCED_MODEL_MIN_AGE` | `15` | Age from which students get the advanced model (`4` = everyone, `19` = nobody) |
 | `BEDROCK_FALLBACK_MODEL_ID` | (empty) | Optional model tried once if the main model declines |
 | `TUTOR_EFFORT` | `medium` | Claude effort: `low` is cheaper and faster, `high` is better for hard math |

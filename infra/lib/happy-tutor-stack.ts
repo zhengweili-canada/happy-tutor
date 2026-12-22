@@ -141,6 +141,7 @@ export class HappyTutorStack extends cdk.Stack {
         resources: [
           `arn:aws:bedrock:*::foundation-model/amazon.titan-embed-text-v2:0`,
           `arn:aws:bedrock:*::foundation-model/anthropic.*`,
+          `arn:aws:bedrock:*::foundation-model/amazon.nova-*`,
           `arn:aws:bedrock:*:${this.account}:inference-profile/*`,
         ],
       }),

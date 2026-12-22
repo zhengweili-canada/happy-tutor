@@ -1,11 +1,11 @@
 // Checks that this AWS account can reach everything Happy Tutor uses on Bedrock.
 // Usage: node scripts/bedrock-smoke-test.mjs   (uses your normal AWS credentials)
 import { AnthropicBedrock, AnthropicBedrockMantle } from "@anthropic-ai/bedrock-sdk";
-import { BedrockRuntimeClient, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
+import { BedrockRuntimeClient, ConverseCommand, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
 
 const region = process.env.AWS_REGION ?? "us-east-1";
-const chatModel = process.env.BEDROCK_CHAT_MODEL_ID ?? "global.anthropic.claude-haiku-5-5";
-const advancedModel = process.env.BEDROCK_ADVANCED_MODEL_ID ?? "anthropic.claude-sonnet-5";
+const chatModel = process.env.BEDROCK_CHAT_MODEL_ID ?? "global.amazon.nova-2-lite-v1:0";
+const advancedModel = process.env.BEDROCK_ADVANCED_MODEL_ID ?? "global.amazon.nova-2-lite-v1:0";
 const fallback = process.env.BEDROCK_FALLBACK_MODEL_ID ?? "";
 const embedModel = process.env.BEDROCK_EMBEDDING_MODEL_ID ?? "amazon.titan-embed-text-v2:0";
 
@@ -25,8 +25,20 @@ async function check(name, fn) {
 const viaInvoke = (m) => /^(global|us|us-gov|eu|apac|jp|au|ca)\./.test(m) || m.startsWith("arn:");
 const mantle = new AnthropicBedrockMantle({ awsRegion: region });
 const invokeClient = new AnthropicBedrock({ awsRegion: region });
-const endpoint = (m) => (viaInvoke(m) ? "InvokeModel" : "Mantle");
+const isNova = (m) => /(^|\.)amazon\.nova-/.test(m);
+const endpoint = (m) => (isNova(m) ? "Converse" : viaInvoke(m) ? "InvokeModel" : "Mantle");
+const converse = new BedrockRuntimeClient({ region });
 const ask = (m) => async () => {
+  if (isNova(m)) {
+    const r = await converse.send(
+      new ConverseCommand({
+        modelId: m,
+        messages: [{ role: "user", content: [{ text: "Reply with exactly: ready" }] }],
+        inferenceConfig: { maxTokens: 50 },
+      }),
+    );
+    return `stop=${r.stopReason} text=${JSON.stringify((r.output?.message?.content ?? []).map((b) => b.text ?? "").join(""))}`;
+  }
   const r = await (viaInvoke(m) ? invokeClient : mantle).messages.create({
     model: m,
     max_tokens: 2000,

@@ -17,9 +17,10 @@ const schema = z.object({
   LLM_PROVIDER: z.enum(["bedrock", "anthropic", "mock"]).default("mock"),
   // Age-based routing: the cheaper chat model for younger students, the
   // advanced model for older ones and for reading photos/scans.
-  // Haiku 5.5 is served through InvokeModel with a cross-region inference profile.
-  BEDROCK_CHAT_MODEL_ID: z.string().default("global.anthropic.claude-haiku-5-5"),
-  BEDROCK_ADVANCED_MODEL_ID: z.string().default("anthropic.claude-sonnet-5"),
+  // Amazon Nova 2 Lite by default while Claude access is pending on the AWS account.
+  // Claude: global.anthropic.claude-haiku-5-5 (InvokeModel) / anthropic.claude-sonnet-5 (Mantle).
+  BEDROCK_CHAT_MODEL_ID: z.string().default("global.amazon.nova-2-lite-v1:0"),
+  BEDROCK_ADVANCED_MODEL_ID: z.string().default("global.amazon.nova-2-lite-v1:0"),
   ANTHROPIC_CHAT_MODEL_ID: z.string().default("claude-haiku-5-5"),
   ANTHROPIC_ADVANCED_MODEL_ID: z.string().default("claude-sonnet-5"),
   // 4 = advanced model for everyone, 19 = chat model for everyone.

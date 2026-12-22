@@ -18,7 +18,7 @@ let runtime: ClaudeClient | null = null;
  *              the Mantle Messages endpoint for plain IDs (anthropic.claude-sonnet-5).
  *              Both use the standard AWS credential chain (IAM role in production).
  * - anthropic: the Claude API directly (`ant auth login` or ANTHROPIC_API_KEY).
- * Returns null in mock mode.
+ * Returns null in mock mode. (Amazon Nova models use lib/llm/nova.ts instead.)
  */
 export function claude(model?: string): ClaudeClient | null {
   const c = config();

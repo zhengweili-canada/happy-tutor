@@ -1,6 +1,8 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import { claude } from "@/lib/llm/client";
+import { askNovaAboutFile } from "@/lib/llm/nova";
+import { isNovaModel } from "@/lib/tutor/models";
 import { modelRoutes } from "@/lib/config";
 import type { DocKind } from "@/lib/repo/documents";
 import type { PageText } from "./chunk";
@@ -49,6 +51,7 @@ Output only the transcription.`;
 async function transcribeWithClaude(source: Anthropic.ContentBlockParam): Promise<string> {
   const model = modelRoutes().advanced;
   const client = claude(model);
+  if (client && isNovaModel(model)) return askNovaAboutFile(model, source, TRANSCRIBE_PROMPT, 8000);
   if (!client) {
     return "[Mock mode: images and scanned pages are not transcribed. Set LLM_PROVIDER=bedrock to enable.]";
   }

@@ -51,6 +51,18 @@ export async function* streamNova(opts: {
   return { text, refused: DECLINED.has(stopReason) };
 }
 
+/** One non-streaming text request. */
+export async function askNova(model: string, prompt: string, maxTokens: number): Promise<string> {
+  const out = await runtime().send(
+    new ConverseCommand({
+      modelId: model,
+      messages: [{ role: "user", content: [{ text: prompt }] }],
+      inferenceConfig: { maxTokens },
+    }),
+  );
+  return (out.output?.message?.content ?? []).map((b) => b.text ?? "").join("");
+}
+
 /** One non-streaming request with a single file (photo or PDF) plus an instruction. */
 export async function askNovaAboutFile(
   model: string,

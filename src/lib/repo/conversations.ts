@@ -20,6 +20,8 @@ export interface Conversation {
   persona: PersonaSnapshot;
   /** The settings most recently announced to the model (may differ from `persona`). */
   currentPersona: PersonaSnapshot;
+  /** The learning note as it was when the chat started, frozen for the same reason. */
+  memory?: string;
   nextSeq: number;
 }
 

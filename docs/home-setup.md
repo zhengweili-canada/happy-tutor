@@ -37,6 +37,7 @@ It takes a moment to build, then prints two addresses: one for this computer and
 ## Good to know
 
 - **Safety.** The filter checks every message a child types. It doesn't check Happy's replies or uploaded files. If it blocks a message that sounds like someone is hurting the child, Happy answers with a caring note to tell a trusted grown-up. Nobody is notified, so please look in on their chats.
+- **Memory.** Happy keeps a short learning note for each child and uses it in new chats. Read, edit, clear or switch it off under Settings, "What Happy remembers", in that child's account. It is told to leave out personal details, but glance at it now and then.
 - **Mistakes.** Happy sometimes gets things wrong, including telling a child a right answer needs another look.
 - **Privacy.** Accounts, chats and files are saved in `.data-home` on your computer. Messages, and the parts of documents needed to answer them, are sent to Amazon Bedrock.
 - **Home network only.** Traffic on your Wi-Fi isn't encrypted (plain http), so use this only on a network you trust, never on public Wi-Fi, and don't forward the port on your router. Use a password that isn't used anywhere else.

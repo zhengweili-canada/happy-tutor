@@ -28,6 +28,8 @@ import { streamNova } from "@/lib/llm/nova";
 import { chatModelFor } from "./routing";
 import { CARE_REPLY, soundsLikeTrouble } from "./care";
 import { hintReminder } from "./hints";
+import { memoryForNewChat } from "./memory";
+import { getMemory } from "@/lib/repo/memory";
 
 const MAX_TOKENS = 32000;
 /** Covers Nova's short reasoning plus a tutoring-length answer. */
@@ -272,6 +274,12 @@ export async function* runTurn(input: {
     }
   }
 
+  // --- What Happy remembers from earlier chats
+  const remembered = isNew ? await memoryForNewChat(user) : await getMemory(user.id);
+  if (isNew && remembered.enabled && remembered.text) conv.memory = remembered.text;
+  // Chats started before the note was edited, cleared or switched off stop using their copy.
+  const note = remembered.enabled && conv.createdAt > remembered.resetAt ? conv.memory : undefined;
+
   // --- Retrieval from the student's own library
   const history = (await listMessages(conv.id)).slice(-MAX_HISTORY_MESSAGES);
   const lastUser = [...history].reverse().find((m) => m.role === "user");
@@ -309,7 +317,7 @@ export async function* runTurn(input: {
     }
     reply = { text, content: [{ type: "text", text }], model: "mock", refused: false };
   } else {
-    const system = buildSystemPrompt(conv.persona);
+    const system = buildSystemPrompt(conv.persona, note);
     const pending = await toApiMessages(user.id, [
       ...history,
       ...(newMessages.map((m, i) => ({ ...m, id: `new${i}`, seq: 0, createdAt: "" })) as StoredMessage[]),

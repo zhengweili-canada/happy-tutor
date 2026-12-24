@@ -12,6 +12,7 @@ import { config } from "@/lib/config";
  *   USER#<userId>      CONV#<convId>        conversation summary
  *   CONV#<convId>      MSG#<seq>            chat message
  *   USER#<userId>      DOC#<docId>          document metadata
+ *   USER#<userId>      MEMORY                learning note carried between chats
  *   CHUNKS#<userId>    <docId>#<index>      document chunk + embedding
  *   LIMIT#<rule>#<who> WINDOW#<start>       usage counter (expires by itself)
  */

@@ -17,6 +17,7 @@ Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3*
 - **Age-adaptive persona.** Five age bands, each with its own vocabulary, sentence length, use of emoji and depth. Teaching is Socratic: hints first, then a worked example. Settings can change mid-chat: the change is appended to the conversation (as a system message, or as a tagged note for models such as Claude Sonnet 5 that don't accept those), so the system prompt is never rewritten.
 - **Choice of models.** By default the tutor runs on **Amazon Nova 2 Lite** (Bedrock Converse API), which needs no extra model access. Claude can be switched on with two settings once the AWS account has access: Claude Haiku 5.5 for students under 15 and Claude Sonnet 5 for older students and photo reading (the cut-off age is one setting). See [docs/aws-setup.md](docs/aws-setup.md).
 - **Hints before answers.** Practice questions get one hint at a time; a student who stays stuck gets a similar worked example and then the full solution. Amazon Nova needs help keeping to this, so the app works out which step the student is on and tells it (`src/lib/tutor/hints.ts`).
+- **Memory between chats.** Happy keeps one short learning note per student (what they can do, what is tricky, what they like), brings it up to date when a new chat starts and uses it there. Worries, personal details and blocked messages are kept out. It can be read, edited, cleared or switched off in Settings (`src/lib/tutor/memory.ts`).
 - **Usage limits.** Daily messages and uploads per student, plus sign-up and login throttling (`src/lib/limits.ts`), so one visitor can't run up the AI bill.
 - **Child safety.** A child-safety system prompt (no personal data, signposting to trusted adults, no doing homework for them), an optional Bedrock Guardrail on every student message, a caring reply instead of the usual block message when a blocked message sounds like a child reporting harm (`src/lib/tutor/care.ts`), and a friendly redirect (after an optional retry on a fallback model) when Claude declines a request.
 - **My library.** Lists, opens and deletes documents, and "Ask about it" attaches a document to the next message.
@@ -103,6 +104,7 @@ Browser ──HTTPS──▶ CloudFront ──▶ ALB ──▶ ECS Fargate: Nex
 | `USER#<id>` | `CONV#<id>` | chat title, frozen persona |
 | `CONV#<id>` | `MSG#<seq>` | message: display text and exact API content |
 | `USER#<id>` | `DOC#<id>` | document metadata and S3 key |
+| `USER#<id>` | `MEMORY` | learning note carried between chats |
 | `CHUNKS#<id>` | `<docId>#<n>` | chunk text, page, embedding (base64 float32) |
 | `LIMIT#<rule>#<hash>` | `WINDOW#<start>` | usage counter; expires by itself (TTL on `expiresAt`) |
 

@@ -26,7 +26,8 @@ import { mockReply, mockTokens } from "./mock";
 import { adaptMessagesForModel, isNovaModel, usesInvokeModel } from "./models";
 import { streamNova } from "@/lib/llm/nova";
 import { chatModelFor } from "./routing";
-import { hintReminder, hintStage } from "./hints";
+import { CARE_REPLY, soundsLikeTrouble } from "./care";
+import { hintReminder } from "./hints";
 
 const MAX_TOKENS = 32000;
 /** Covers Nova's short reasoning plus a tutoring-length answer. */
@@ -167,8 +168,8 @@ async function* streamNovaReply(
     // Consecutive user turns are merged, so this lands right after the student's message.
     messages: [...adaptMessagesForModel(messages, model), { role: "user", content: hintReminder(messages) }],
     maxTokens: NOVA_MAX_TOKENS,
-    // Follow-ups may contain the student's answer; without reasoning Nova often misjudges it.
-    reasoning: hintStage(messages) === "follow-up" ? "low" : undefined,
+    // Without reasoning Nova misjudges students' answers and sometimes gives hints with wrong maths.
+    reasoning: "low",
   });
   let next = await stream.next();
   while (!next.done) {
@@ -255,7 +256,8 @@ export async function* runTurn(input: {
   if (input.message.trim()) {
     const verdict = await checkInput(input.message);
     if (verdict.blocked) {
-      for (const t of mockTokens(verdict.reply)) yield { type: "delta", text: t };
+      const reply = soundsLikeTrouble(input.message) ? CARE_REPLY : verdict.reply;
+      for (const t of mockTokens(reply)) yield { type: "delta", text: t };
       const saved = await appendMessages(user.id, conv, [
         {
           role: "user",
@@ -263,7 +265,7 @@ export async function* runTurn(input: {
           attachments,
           api: { text: "[This message was blocked by the safety filter.]", imageDocIds: [] },
         },
-        { role: "assistant", text: verdict.reply, sources: [], model: "guardrail", api: [{ type: "text", text: verdict.reply }] },
+        { role: "assistant", text: reply, sources: [], model: "guardrail", api: [{ type: "text", text: reply }] },
       ]);
       yield { type: "done", message: toUiMessage(saved[1])!, conversation: toUiConversation(conv) };
       return;

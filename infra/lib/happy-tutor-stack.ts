@@ -11,6 +11,7 @@ import * as ecsPatterns from "aws-cdk-lib/aws-ecs-patterns";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import * as secretsmanager from "aws-cdk-lib/aws-secretsmanager";
+import kidsGuardrail from "./kids-guardrail.json" with { type: "json" };
 
 export interface HappyTutorProps extends cdk.StackProps {
   bedrockChatModelId: string;
@@ -63,28 +64,7 @@ export class HappyTutorStack extends cdk.Stack {
     // --- Child-safety guardrail ---------------------------------------------
     const guardrail = new bedrock.CfnGuardrail(this, "KidsGuardrail", {
       name: "happy-tutor-kids",
-      description: "Blocks harmful content and prompt attacks in student messages.",
-      blockedInputMessaging:
-        "Let's keep our chat friendly and safe! Is there something you're learning that I can help with? 😊",
-      blockedOutputsMessaging:
-        "Oops, let's try that a different way. What would you like to learn about?",
-      contentPolicyConfig: {
-        filtersConfig: [
-          { type: "SEXUAL", inputStrength: "HIGH", outputStrength: "HIGH" },
-          { type: "VIOLENCE", inputStrength: "MEDIUM", outputStrength: "HIGH" },
-          { type: "HATE", inputStrength: "HIGH", outputStrength: "HIGH" },
-          { type: "INSULTS", inputStrength: "MEDIUM", outputStrength: "HIGH" },
-          { type: "MISCONDUCT", inputStrength: "MEDIUM", outputStrength: "HIGH" },
-          { type: "PROMPT_ATTACK", inputStrength: "HIGH", outputStrength: "NONE" },
-        ],
-      },
-      sensitiveInformationPolicyConfig: {
-        piiEntitiesConfig: [
-          { type: "PASSWORD", action: "BLOCK" },
-          { type: "CREDIT_DEBIT_CARD_NUMBER", action: "BLOCK" },
-          { type: "US_SOCIAL_SECURITY_NUMBER", action: "BLOCK" },
-        ],
-      },
+      ...kidsGuardrail, // shared with the home version (scripts/home.mjs)
     });
     const guardrailVersion = new bedrock.CfnGuardrailVersion(this, "KidsGuardrailVersion", {
       guardrailIdentifier: guardrail.attrGuardrailId,

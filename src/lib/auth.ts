@@ -22,11 +22,12 @@ export async function startSession(userId: string): Promise<void> {
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE_SECONDS}s`)
     .sign(secret());
+  const { COOKIE_SECURE, NODE_ENV } = config();
   const jar = await cookies();
   jar.set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: config().NODE_ENV === "production",
+    secure: COOKIE_SECURE ? COOKIE_SECURE === "true" : NODE_ENV === "production",
     path: "/",
     maxAge: MAX_AGE_SECONDS,
   });

@@ -8,6 +8,8 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
+    "home": "node scripts/home.mjs",
+    "home:filter": "node scripts/home.mjs create-filter",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

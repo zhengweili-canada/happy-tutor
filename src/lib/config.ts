@@ -7,6 +7,8 @@ const Effort = z.enum(["low", "medium", "high", "xhigh", "max"]);
 const schema = z.object({
   NODE_ENV: z.string().default("development"),
   SESSION_SECRET: z.string().optional(),
+  // Login cookies need HTTPS in production. Set "false" only for plain-http home use (npm run home).
+  COOKIE_SECURE: z.enum(["true", "false"]).optional(),
 
   STORAGE_DRIVER: z.enum(["local", "aws"]).default("local"),
   DATA_DIR: z.string().default(".data"),

@@ -1,0 +1,22 @@
+{
+  "description": "Blocks harmful content and prompt attacks in student messages.",
+  "blockedInputMessaging": "I can't chat about that one. If something is worrying you, or someone is hurting you or being unkind, please tell a grown-up you trust, like a parent or teacher. 💛 Is there something you're learning that I can help with?",
+  "blockedOutputsMessaging": "Oops, let's try that a different way. What would you like to learn about?",
+  "contentPolicyConfig": {
+    "filtersConfig": [
+      { "type": "SEXUAL", "inputStrength": "HIGH", "outputStrength": "HIGH" },
+      { "type": "VIOLENCE", "inputStrength": "MEDIUM", "outputStrength": "HIGH" },
+      { "type": "HATE", "inputStrength": "HIGH", "outputStrength": "HIGH" },
+      { "type": "INSULTS", "inputStrength": "MEDIUM", "outputStrength": "HIGH" },
+      { "type": "MISCONDUCT", "inputStrength": "MEDIUM", "outputStrength": "HIGH" },
+      { "type": "PROMPT_ATTACK", "inputStrength": "HIGH", "outputStrength": "NONE" }
+    ]
+  },
+  "sensitiveInformationPolicyConfig": {
+    "piiEntitiesConfig": [
+      { "type": "PASSWORD", "action": "BLOCK" },
+      { "type": "CREDIT_DEBIT_CARD_NUMBER", "action": "BLOCK" },
+      { "type": "US_SOCIAL_SECURITY_NUMBER", "action": "BLOCK" }
+    ]
+  }
+}

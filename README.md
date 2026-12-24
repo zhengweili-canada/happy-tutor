@@ -18,7 +18,7 @@ Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3*
 - **Choice of models.** By default the tutor runs on **Amazon Nova 2 Lite** (Bedrock Converse API), which needs no extra model access. Claude can be switched on with two settings once the AWS account has access: Claude Haiku 5.5 for students under 15 and Claude Sonnet 5 for older students and photo reading (the cut-off age is one setting). See [docs/aws-setup.md](docs/aws-setup.md).
 - **Hints before answers.** Practice questions get one hint at a time; a student who stays stuck gets a similar worked example and then the full solution. Amazon Nova needs help keeping to this, so the app works out which step the student is on and tells it (`src/lib/tutor/hints.ts`).
 - **Usage limits.** Daily messages and uploads per student, plus sign-up and login throttling (`src/lib/limits.ts`), so one visitor can't run up the AI bill.
-- **Child safety.** A child-safety system prompt (no personal data, signposting to trusted adults, no doing homework for them), an optional Bedrock Guardrail on every student message, and a friendly redirect (after an optional retry on a fallback model) when Claude declines a request.
+- **Child safety.** A child-safety system prompt (no personal data, signposting to trusted adults, no doing homework for them), an optional Bedrock Guardrail on every student message, a caring reply instead of the usual block message when a blocked message sounds like a child reporting harm (`src/lib/tutor/care.ts`), and a friendly redirect (after an optional retry on a fallback model) when Claude declines a request.
 - **My library.** Lists, opens and deletes documents, and "Ask about it" attaches a document to the next message.
 
 ## Quick start (local, no AWS)
@@ -45,6 +45,10 @@ LLM_PROVIDER=anthropic
 ```
 
 Other commands: `npm test` (unit tests), `npm run typecheck`, `npm run build`.
+
+### At home, for your own kids
+
+`npm run home` serves the app to devices on your Wi-Fi, with the real tutor and a child-safety filter, and no AWS hosting. Setup takes a few minutes: see [docs/home-setup.md](docs/home-setup.md).
 
 ### Checking Bedrock access
 
@@ -133,6 +137,7 @@ See [`env.example`](env.example) for every setting. The main ones:
 | `BEDROCK_ADVANCED_MODEL_ID` | `global.amazon.nova-2-lite-v1:0` | Tutor for older students, and the model that reads photos and scans |
 | `ADVANCED_MODEL_MIN_AGE` | `15` | Age from which students get the advanced model (`4` = everyone, `19` = nobody) |
 | `BEDROCK_FALLBACK_MODEL_ID` | (empty) | Optional model tried once if the main model declines |
+| `COOKIE_SECURE` | on in production | Login cookies need HTTPS. `npm run home` sets `false`, because home addresses are plain http |
 | `DAILY_MESSAGE_LIMIT` | `100` | Messages per student per day (resets at midnight UTC) |
 | `DAILY_UPLOAD_LIMIT` | `20` | Uploads per student per day |
 | `SIGNUPS_PER_HOUR` | `20` | New accounts per network address per hour. Raise it if a whole class signs up from one school network |

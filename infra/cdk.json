@@ -1,0 +1,6 @@
+{
+  "app": "node bin/happy-tutor.ts",
+  "context": {
+    "@aws-cdk/core:checkSecretUsage": true
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "happy-tutor",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "happy-tutor-bedrock",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "LLM_PROVIDER=bedrock",
+        "EMBEDDINGS_PROVIDER=bedrock",
+        "AWS_REGION=us-east-1",
+        "DATA_DIR=.data-bedrock",
+        "npm", "run", "dev", "--", "--port", "3002"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "bedrock-smoke-test",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "AWS_REGION=us-east-1 node scripts/bedrock-smoke-test.mjs; echo SMOKE_TEST_DONE; mkdir -p \"$TMPDIR/happy-tutor-smoke\" && python3 -m http.server 3003 --bind 127.0.0.1 --directory \"$TMPDIR/happy-tutor-smoke\""],
+      "port": 3003
+    }
+  ]
+}

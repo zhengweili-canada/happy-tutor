@@ -65,6 +65,12 @@ export function ChatApp({ user: initialUser, initialConversationId }: { user: Cl
     refreshDocuments().catch(() => {});
   }, [refreshConversations, refreshDocuments]);
 
+  // Whenever an empty chat is showing, let Happy catch up on earlier chats, so
+  // the learning note is ready before the first message is sent.
+  useEffect(() => {
+    if (!activeId) api("/api/memory").catch(() => {});
+  }, [activeId]);
+
   const openConversation = useCallback(async (id: string | null, push = true) => {
     abortRef.current?.abort();
     setActiveId(id);

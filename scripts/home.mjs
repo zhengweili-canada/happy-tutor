@@ -7,6 +7,7 @@
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 
@@ -15,12 +16,12 @@ const dataDir = path.join(root, ".data-home");
 const filterFile = path.join(dataDir, "guardrail.json");
 const keyFile = path.join(dataDir, "session-secret");
 const region = "us-east-1";
-const port = process.env.PORT || "3000";
+const port = process.env.PORT || "3100"; // not 3000, which many other local sites use
 
 fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 
 if (process.argv[2] === "create-filter") createFilter();
-else start();
+else await start();
 
 function createFilter() {
   if (fs.existsSync(filterFile)) {
@@ -41,9 +42,26 @@ function createFilter() {
   console.log(`Safety filter created (${guardrailId}, version ${version}).`);
 }
 
-function start() {
+/** True if nothing else is using the port. */
+function portFree() {
+  return new Promise((resolve, reject) => {
+    const probe = net.createServer();
+    probe.once("error", (err) => (err.code === "EADDRINUSE" ? resolve(false) : reject(err)));
+    probe.listen(Number(port), "0.0.0.0", () => probe.close(() => resolve(true)));
+  });
+}
+
+async function start() {
   if (!fs.existsSync(filterFile)) {
     console.error("The safety filter isn't set up yet. Run this first:\n\n  npm run home:filter\n");
+    process.exit(1);
+  }
+  // Checked before building, so a copy that is already running isn't disturbed.
+  if (!(await portFree())) {
+    console.error(
+      `Port ${port} is already in use. Happy Tutor may already be running in another window.\n` +
+        `If it's something else, choose another port:\n\n  PORT=${Number(port) + 1} npm run home\n`,
+    );
     process.exit(1);
   }
   const filter = JSON.parse(fs.readFileSync(filterFile, "utf8"));
@@ -84,12 +102,18 @@ function start() {
   child.on("exit", (code) => process.exit(code ?? 0));
   for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));
 
+  // Wait until it really answers before saying it's ready.
+  for (let up = false; !up; ) {
+    await new Promise((r) => setTimeout(r, 300));
+    up = await fetch(`http://127.0.0.1:${port}/login`).then((r) => r.ok, () => false);
+  }
+
   const addresses = Object.values(os.networkInterfaces())
     .flat()
     .filter((a) => a && a.family === "IPv4" && !a.internal && !a.address.startsWith("169.254."))
     .map((a) => `http://${a.address}:${port}`);
   console.log(`
-Happy Tutor is starting. Keep this window open.
+Happy Tutor is running. Keep this window open.
 
   On this computer:       http://localhost:${port}
   On the same Wi-Fi:      ${addresses.join("  or  ") || "(not connected to a network)"}

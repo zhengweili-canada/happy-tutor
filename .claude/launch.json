@@ -23,7 +23,7 @@
       "name": "happy-tutor-home",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "home"],
-      "port": 3000
+      "port": 3100
     },
     {
       "name": "bedrock-smoke-test",

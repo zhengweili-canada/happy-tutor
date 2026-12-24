@@ -27,7 +27,7 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
-        className={`flex max-h-[90dvh] w-full flex-col rounded-3xl bg-white shadow-xl ${wide ? "max-w-2xl" : "max-w-md"}`}
+        className={`flex max-h-[90dvh] w-full flex-col rounded-3xl bg-card shadow-xl ${wide ? "max-w-2xl" : "max-w-md"}`}
       >
         <div className="flex items-center justify-between border-b border-ink/5 px-6 py-4">
           <h2 className="text-lg font-extrabold">{title}</h2>

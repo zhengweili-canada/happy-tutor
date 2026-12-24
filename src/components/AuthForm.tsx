@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ageBandFor, MAX_AGE, MIN_AGE, TUTOR_STYLES, type TutorStyle } from "@/lib/persona";
 import { Sun } from "./Logo";
+import { ThemeControls } from "./ThemeControls";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
@@ -39,11 +40,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   const input =
-    "w-full rounded-xl border border-ink/15 bg-white px-4 py-3 outline-none focus:border-sun-400 focus:ring-4 focus:ring-sun-100";
+    "w-full rounded-xl border border-ink/15 bg-card px-4 py-3 outline-none focus:border-sun-400 focus:ring-4 focus:ring-sun-100";
 
   return (
-    <main className="min-h-full flex items-center justify-center px-4 py-10">
-      <form onSubmit={submit} className="w-full max-w-md rounded-3xl bg-white p-8 shadow-sm border border-sun-100">
+    <main className="min-h-full flex flex-col px-4 pb-10">
+      <div data-scene-top className="flex justify-end py-4">
+        <ThemeControls />
+      </div>
+      <form data-scene-text onSubmit={submit} className="m-auto w-full max-w-md rounded-3xl bg-card p-8 shadow-sm border border-sun-100">
         <div className="flex flex-col items-center text-center">
           <Link href="/" aria-label="Happy Tutor home">
             <Sun className="h-16 w-16" bob />
@@ -138,7 +142,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
         <button
           disabled={busy}
-          className="mt-6 w-full rounded-full bg-sun-400 py-3 text-lg font-bold hover:bg-sun-300 disabled:opacity-60"
+          className="mt-6 w-full rounded-full bg-sun-400 text-on-sun py-3 text-lg font-bold hover:bg-sun-300 disabled:opacity-60"
         >
           {busy ? "One moment..." : mode === "login" ? "Log in" : "Create account"}
         </button>

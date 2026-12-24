@@ -1,20 +1,96 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * The site's colors. Light is the default; .dark is on <html> in dark mode (components/ThemeProvider.tsx).
+ * A visitor's theme replaces them (app/themes.css). src/lib/colors.test.ts checks that text stays readable.
+ * Components use these through the Tailwind names in @theme below, such as bg-cream or text-ink.
+ */
+:root {
+  --bg: #fffaf0;
+  --surface: #fff8e6;
+  --border: #ffefc2;
+  --text: #2b2a33;
+  --muted: #5d5b6a;
+  --light: #5d5b6a;
+  --accent: #b45309;
+  --accent-hover: #92400e;
+  --danger: #b91c1c;
+  /* White boxes: cards, dialogs, the message box */
+  --card: #ffffff;
+  /* The open chat, and small buttons under the mouse */
+  --strong: #ffdf85;
+  /* The yellow buttons, and the text on them */
+  --fill: #ffb81f;
+  --fill-hover: #ffcb47;
+  --on-fill: #2b2a33;
+  --slider: #f59e0b;
+  /* The orange word in the name and the headline */
+  --brand: #d97706;
+  /* The number of a source, on --border */
+  --chip: #b45309;
+  /* Buttons in the text color, such as Sign up */
+  --on-ink: #ffffff;
+  --ink-hover: #000000;
+  --placeholder: color-mix(in oklab, var(--muted) 70%, transparent);
+  --code: #f3efe6;
+  --line: #eadfca;
+  --pre: #2b2a33;
+  --on-pre: #f8f8f2;
+}
+
+.dark {
+  --bg: #1f1c1a;
+  --surface: #282421;
+  --border: #423a30;
+  --text: #f6efe2;
+  --muted: #c6bdad;
+  --light: #a89e8f;
+  --accent: #ffcb47;
+  --accent-hover: #ffdf85;
+  --danger: #f58a7f;
+  --card: #2d2925;
+  --strong: #5c4a22;
+  --fill: #ffb81f;
+  --fill-hover: #ffcb47;
+  --on-fill: #2b2a33;
+  --slider: #f59e0b;
+  --brand: #ffb81f;
+  --chip: #ffcb47;
+  --on-ink: #1f1c1a;
+  --ink-hover: #ffffff;
+  --placeholder: var(--light);
+  --code: #3a332b;
+  --line: #4a4136;
+  --pre: #141210;
+  --on-pre: #f6efe2;
+  /* Tailwind's reds, used for errors and Delete */
+  --color-red-50: color-mix(in srgb, var(--danger) 12%, var(--bg));
+  --color-red-200: color-mix(in srgb, var(--danger) 40%, var(--bg));
+  --color-red-600: var(--danger);
+  --color-red-700: var(--danger);
+}
+
 @theme {
   --font-sans: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --color-cream: #fffaf0;
-  --color-sun-50: #fff8e6;
-  --color-sun-100: #ffefc2;
-  --color-sun-200: #ffdf85;
-  --color-sun-300: #ffcb47;
-  --color-sun-400: #ffb81f;
-  --color-sun-500: #f59e0b;
-  --color-sun-600: #d97706;
-  --color-sun-700: #b45309;
-  --color-ink: #2b2a33;
-  --color-ink-soft: #5d5b6a;
-  --color-sky-soft: #e8f4ff;
-  --color-leaf: #2f9e6b;
+  --color-cream: var(--bg);
+  --color-card: var(--card);
+  --color-sun-50: var(--surface);
+  --color-sun-100: var(--border);
+  --color-sun-200: var(--strong);
+  --color-sun-300: var(--fill-hover);
+  --color-sun-400: var(--fill);
+  --color-sun-500: var(--slider);
+  --color-sun-600: var(--brand);
+  --color-sun-700: var(--accent);
+  --color-on-sun: var(--on-fill);
+  --color-chip: var(--chip);
+  --color-ink: var(--text);
+  --color-ink-soft: var(--muted);
+  --color-on-ink: var(--on-ink);
+  --color-ink-hover: var(--ink-hover);
+  --color-placeholder: var(--placeholder);
 }
 
 html,
@@ -22,6 +98,7 @@ body {
   height: 100%;
 }
 
+/* On <body> only: a background on <html> or around the page would hide the theme's scene */
 body {
   background: var(--color-cream);
   color: var(--color-ink);
@@ -54,14 +131,14 @@ body {
 .prose-tutor strong { font-weight: 700; }
 .prose-tutor a { color: var(--color-sun-700); text-decoration: underline; }
 .prose-tutor code {
-  background: #f3efe6;
+  background: var(--code);
   border-radius: 0.35rem;
   padding: 0.1em 0.35em;
   font-size: 0.9em;
 }
 .prose-tutor pre {
-  background: #2b2a33;
-  color: #f8f8f2;
+  background: var(--pre);
+  color: var(--on-pre);
   border-radius: 0.75rem;
   padding: 0.9rem 1rem;
   overflow-x: auto;
@@ -74,7 +151,7 @@ body {
 }
 .prose-tutor table { border-collapse: collapse; width: 100%; font-size: 0.95em; }
 .prose-tutor th,
-.prose-tutor td { border: 1px solid #eadfca; padding: 0.4em 0.6em; text-align: left; }
+.prose-tutor td { border: 1px solid var(--line); padding: 0.4em 0.6em; text-align: left; }
 .prose-tutor th { background: var(--color-sun-50); }
 .prose-tutor .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; }
 
@@ -91,3 +168,23 @@ body {
 .dot-1 { animation: blink 1.2s infinite; }
 .dot-2 { animation: blink 1.2s 0.2s infinite; }
 .dot-3 { animation: blink 1.2s 0.4s infinite; }
+
+/* The moving scene of the visitor's theme (components/ThemeScene.tsx), behind everything on the page.
+   Its left edge and width are set there, because it sits beside the chat's sidebar. */
+.theme-scene {
+  position: fixed;
+  top: 0;
+  z-index: -1;
+  height: 100vh;
+  height: 100dvh;
+  pointer-events: none;
+}
+
+@media print {
+  .theme-scene { display: none; }
+}
+
+/* The scene stands still for these visitors, so there is nothing to pause */
+@media (prefers-reduced-motion: reduce) {
+  .theme-pause { display: none; }
+}

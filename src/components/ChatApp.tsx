@@ -272,7 +272,7 @@ export function ChatApp({ user: initialUser, initialConversationId }: { user: Cl
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-2 border-b border-ink/5 px-3 py-2 md:hidden">
+        <header data-scene-top className="flex items-center gap-2 border-b border-ink/5 bg-cream px-3 py-2 md:hidden">
           <button onClick={() => setSidebarOpen(true)} className="rounded-lg p-2 hover:bg-sun-100" aria-label="Open menu">
             <MenuIcon />
           </button>
@@ -281,7 +281,7 @@ export function ChatApp({ user: initialUser, initialConversationId }: { user: Cl
           </span>
         </header>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto">
+        <div ref={scrollRef} data-scene-scroll={empty ? "" : "full"} className="flex-1 overflow-y-auto">
           {empty ? (
             <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center px-4 text-center">
               <Sun className="h-20 w-20" bob />
@@ -294,7 +294,7 @@ export function ChatApp({ user: initialUser, initialConversationId }: { user: Cl
                   <button
                     key={s}
                     onClick={() => send(s)}
-                    className="rounded-2xl border border-sun-100 bg-white px-4 py-3 text-left font-semibold shadow-sm hover:border-sun-300 hover:bg-sun-50"
+                    className="rounded-2xl border border-sun-100 bg-card px-4 py-3 text-left font-semibold shadow-sm hover:border-sun-300 hover:bg-sun-50"
                   >
                     {s}
                   </button>
@@ -325,7 +325,7 @@ export function ChatApp({ user: initialUser, initialConversationId }: { user: Cl
           )}
         </div>
 
-        <div className="mx-auto w-full max-w-3xl px-4 pb-4">
+        <div data-scene-text className="mx-auto w-full max-w-3xl px-4 pb-4">
           {error && (
             <div className="mb-2 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">
               {error}
@@ -398,7 +398,7 @@ function MessageBubble({ message }: { message: UiMessage }) {
                 href={`/api/documents/${a.docId}/file`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex max-w-64 items-center gap-1.5 rounded-xl border border-sun-200 bg-white px-3 py-1.5 text-sm hover:bg-sun-50"
+                className="inline-flex max-w-64 items-center gap-1.5 rounded-xl border border-sun-200 bg-card px-3 py-1.5 text-sm hover:bg-sun-50"
               >
                 <span>{fileEmoji(a.kind)}</span>
                 <span className="truncate">{a.name}</span>
@@ -425,9 +425,9 @@ function MessageBubble({ message }: { message: UiMessage }) {
               href={`/api/documents/${s.docId}/file`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex max-w-72 items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs text-ink-soft shadow-sm ring-1 ring-sun-100 hover:ring-sun-300"
+              className="inline-flex max-w-72 items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-xs text-ink-soft shadow-sm ring-1 ring-sun-100 hover:ring-sun-300"
             >
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-sun-100 px-1 text-[0.65rem] font-bold text-sun-700">
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-sun-100 px-1 text-[0.65rem] font-bold text-chip">
                 {s.n}
               </span>
               <span className="truncate">{s.name}</span>

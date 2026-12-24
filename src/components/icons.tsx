@@ -41,6 +41,21 @@ export const XIcon = ({ className }: P) => (
 export const LogoutIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>
 );
+export const PaletteIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z" /><path d="M7.5 11.5h.01M10 7.5h.01M15 7.5h.01" /></svg>
+);
+export const PauseIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M9 5v14M15 5v14" /></svg>
+);
+export const PlayIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M7 4.5v15l12-7.5Z" /></svg>
+);
+export const MoonIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>
+);
+export const SunIcon = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+);
 
 export function fileEmoji(kind: string) {
   return kind === "pdf" ? "📕" : kind === "docx" ? "📘" : kind === "image" ? "🖼️" : "📄";

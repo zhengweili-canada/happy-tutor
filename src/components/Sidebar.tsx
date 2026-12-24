@@ -4,6 +4,7 @@ import type { UiConversation } from "@/lib/chat-types";
 import { ageBandFor } from "@/lib/persona";
 import type { ClientUser } from "./ChatApp";
 import { Wordmark } from "./Logo";
+import { ThemeControls } from "./ThemeControls";
 import { BookIcon, GearIcon, LogoutIcon, PlusIcon, TrashIcon, XIcon } from "./icons";
 
 export function Sidebar(props: {
@@ -39,7 +40,7 @@ export function Sidebar(props: {
         <div className="px-3">
           <button
             onClick={props.onNew}
-            className="flex w-full items-center gap-2 rounded-xl bg-white px-3 py-2.5 font-semibold shadow-sm ring-1 ring-sun-100 hover:ring-sun-300"
+            className="flex w-full items-center gap-2 rounded-xl bg-card px-3 py-2.5 font-semibold shadow-sm ring-1 ring-sun-100 hover:ring-sun-300"
           >
             <PlusIcon /> New chat
           </button>
@@ -48,7 +49,7 @@ export function Sidebar(props: {
             className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 font-semibold hover:bg-sun-100"
           >
             <BookIcon /> My library
-            <span className="ml-auto rounded-full bg-white px-2 text-xs font-bold text-ink-soft">
+            <span className="ml-auto rounded-full bg-card px-2 text-xs font-bold text-ink-soft">
               {props.documentCount}
             </span>
           </button>
@@ -75,7 +76,7 @@ export function Sidebar(props: {
                   onClick={() => {
                     if (confirm(`Delete "${c.title}"?`)) props.onDelete(c.id);
                   }}
-                  className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 rounded-lg p-1.5 text-ink-soft group-hover:block hover:bg-white hover:text-red-600"
+                  className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 rounded-lg p-1.5 text-ink-soft group-hover:block hover:bg-card hover:text-red-600"
                   aria-label={`Delete ${c.title}`}
                 >
                   <TrashIcon className="h-4 w-4" />
@@ -86,8 +87,9 @@ export function Sidebar(props: {
         </nav>
 
         <div className="border-t border-sun-100 p-3">
+          <ThemeControls className="mb-2" />
           <div className="flex items-center gap-2 rounded-xl px-2 py-1.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sun-300 font-extrabold">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sun-300 font-extrabold text-on-sun">
               {user.displayName.slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">

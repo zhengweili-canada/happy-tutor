@@ -1,0 +1,254 @@
+/*
+ * Colors of the themes in lib/themes.ts, each for light and dark mode. They replace the ones at the
+ * top of globals.css while a theme is on. npm test checks that text stays easy to read.
+ *
+ * The scene behind the page (lib/theme-scenes.ts) uses three more:
+ *   --scene  large still shapes, such as the skyline. Text sits on it, so it stays close to --bg
+ *   --speck  the many small things: snow, stars, lines
+ *   --glow   a few bright details: windows, sparks
+ */
+
+/* This site's other colors, made from each theme's own */
+:root[data-theme] {
+  --strong: color-mix(in srgb, var(--accent) 25%, var(--surface));
+  --fill: var(--accent);
+  --fill-hover: var(--accent-hover);
+  --on-fill: var(--bg);
+  --slider: var(--accent);
+  --brand: var(--accent);
+  --chip: var(--text);
+  --placeholder: var(--light);
+  --code: var(--border);
+  --line: var(--border);
+}
+
+.dark[data-theme] {
+  --card: var(--surface);
+  --on-ink: var(--bg);
+  --pre: color-mix(in srgb, #000000 35%, var(--bg));
+  --on-pre: var(--text);
+}
+
+:root[data-theme="christmas"] {
+  --bg: #fbfaf5;
+  --surface: #f1f4ec;
+  --border: #d5decd;
+  --text: #24352a;
+  --muted: #475a4c;
+  --light: #5b6b5e;
+  --accent: #b3261e;
+  --accent-hover: #8c1b15;
+  --scene: #e8efe3;
+  --speck: #9fb8c4;
+  --glow: #c62828;
+}
+
+.dark[data-theme="christmas"] {
+  --bg: #0d1a13;
+  --surface: #14251b;
+  --border: #284233;
+  --text: #eef0e6;
+  --muted: #bfc8bb;
+  --light: #93a392;
+  --accent: #f0bf5a;
+  --accent-hover: #ffd685;
+  --scene: #15291d;
+  --speck: #eef4f2;
+  --glow: #e05a4f;
+}
+
+:root[data-theme="halloween"] {
+  --bg: #fff8ef;
+  --surface: #fbeedd;
+  --border: #ecd7bb;
+  --text: #35243f;
+  --muted: #5b4766;
+  --light: #6f5b77;
+  --accent: #a84600;
+  --accent-hover: #853700;
+  --scene: #fae9d2;
+  --speck: #5b3a78;
+  --glow: #d9660a;
+}
+
+.dark[data-theme="halloween"] {
+  --bg: #140f1c;
+  --surface: #1f172b;
+  --border: #372a4a;
+  --text: #efe6f5;
+  --muted: #c0b3cc;
+  --light: #9a8da9;
+  --accent: #ff9838;
+  --accent-hover: #ffb56b;
+  --scene: #241a33;
+  --speck: #8f6bbd;
+  --glow: #ff9838;
+}
+
+:root[data-theme="lunar-new-year"] {
+  --bg: #fffaf0;
+  --surface: #fdf0dc;
+  --border: #efd9b4;
+  --text: #3f1d18;
+  --muted: #654038;
+  --light: #7a5449;
+  --accent: #bd1f1b;
+  --accent-hover: #951411;
+  --scene: #fbe9cc;
+  --speck: #c0201c;
+  --glow: #d99a1c;
+}
+
+.dark[data-theme="lunar-new-year"] {
+  --bg: #1f0d0d;
+  --surface: #2d1414;
+  --border: #4d2423;
+  --text: #f8e9d6;
+  --muted: #d3b9a5;
+  --light: #b09484;
+  --accent: #f2b63c;
+  --accent-hover: #ffd074;
+  --scene: #321616;
+  --speck: #f2b63c;
+  --glow: #e2453a;
+}
+
+:root[data-theme="canada-day"] {
+  --bg: #ffffff;
+  --surface: #fdf3f2;
+  --border: #f1d6d4;
+  --text: #331c1c;
+  --muted: #5a4242;
+  --light: #725b5b;
+  --accent: #c8102e;
+  --accent-hover: #9c0c24;
+  --scene: #fbeae9;
+  --speck: #d52b1e;
+  --glow: #e08a1e;
+}
+
+.dark[data-theme="canada-day"] {
+  --bg: #171212;
+  --surface: #221a1a;
+  --border: #3e2c2c;
+  --text: #f7f1f0;
+  --muted: #c7b9b8;
+  --light: #9f8e8d;
+  --accent: #ff7d74;
+  --accent-hover: #ffa099;
+  --scene: #271c1c;
+  --speck: #ff5a4f;
+  --glow: #fff3e6;
+}
+
+:root[data-theme="toronto-winter"] {
+  --bg: #f4f8fb;
+  --surface: #e9f0f5;
+  --border: #cfdde7;
+  --text: #22313d;
+  --muted: #455868;
+  --light: #586b7a;
+  --accent: #1f6a94;
+  --accent-hover: #174f70;
+  --scene: #e4edf3;
+  --speck: #8fb0c6;
+  --glow: #c79a3a;
+}
+
+.dark[data-theme="toronto-winter"] {
+  --bg: #0e151c;
+  --surface: #16202a;
+  --border: #2a3a48;
+  --text: #e6eef4;
+  --muted: #b1c0cc;
+  --light: #8b9dab;
+  --accent: #8ccbee;
+  --accent-hover: #b4defa;
+  --scene: #1a2733;
+  --speck: #e8f3fa;
+  --glow: #ffd98a;
+}
+
+:root[data-theme="cherry-blossom"] {
+  --bg: #fff8fa;
+  --surface: #fdeef3;
+  --border: #f3d3de;
+  --text: #402833;
+  --muted: #654a56;
+  --light: #7b5a68;
+  --accent: #ad3563;
+  --accent-hover: #8d2b50;
+  --scene: #fbe6ed;
+  --speck: #ee8fb0;
+  --glow: #6f9a4c;
+}
+
+.dark[data-theme="cherry-blossom"] {
+  --bg: #1b1217;
+  --surface: #281a21;
+  --border: #452e39;
+  --text: #f7e9ef;
+  --muted: #d0b6c1;
+  --light: #a98e9a;
+  --accent: #f7a3c0;
+  --accent-hover: #ffc2d6;
+  --scene: #2d1d25;
+  --speck: #f7a3c0;
+  --glow: #9cc47a;
+}
+
+:root[data-theme="blueprint"] {
+  --bg: #f5f9ff;
+  --surface: #e8f0fb;
+  --border: #c2d5ee;
+  --text: #16345c;
+  --muted: #35547d;
+  --light: #4a678f;
+  --accent: #1558b0;
+  --accent-hover: #0f428a;
+  --scene: #e3edfa;
+  --speck: #4f83c4;
+  --glow: #1558b0;
+}
+
+.dark[data-theme="blueprint"] {
+  --bg: #0c2443;
+  --surface: #112d53;
+  --border: #2f5687;
+  --text: #eef5ff;
+  --muted: #bdd2ec;
+  --light: #96b3d6;
+  --accent: #9fdcff;
+  --accent-hover: #c8ebff;
+  --scene: #143258;
+  --speck: #8fbdec;
+  --glow: #ffffff;
+}
+
+:root[data-theme="space"] {
+  --bg: #f7f6ff;
+  --surface: #edebfb;
+  --border: #d6d2f1;
+  --text: #25234a;
+  --muted: #474569;
+  --light: #5e5c85;
+  --accent: #5b3fd1;
+  --accent-hover: #4630a5;
+  --scene: #ebe8fb;
+  --speck: #7a68d6;
+  --glow: #d0761f;
+}
+
+.dark[data-theme="space"] {
+  --bg: #0b0d1f;
+  --surface: #141731;
+  --border: #2a2f57;
+  --text: #e9eaff;
+  --muted: #b5b8dc;
+  --light: #8f93bb;
+  --accent: #b09bff;
+  --accent-hover: #cbbcff;
+  --scene: #181b3a;
+  --speck: #dfe2ff;
+  --glow: #ffb45e;
+}

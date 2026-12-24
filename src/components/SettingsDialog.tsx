@@ -164,7 +164,7 @@ export function SettingsDialog(props: {
           <button
             onClick={save}
             disabled={busy || !displayName.trim()}
-            className="rounded-full bg-sun-400 px-5 py-2 font-bold hover:bg-sun-300 disabled:opacity-60"
+            className="rounded-full bg-sun-400 text-on-sun px-5 py-2 font-bold hover:bg-sun-300 disabled:opacity-60"
           >
             {busy ? "Saving..." : "Save"}
           </button>

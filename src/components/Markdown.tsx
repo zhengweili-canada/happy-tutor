@@ -29,7 +29,7 @@ export function Markdown({ text, sources = [] }: { text: string; sources?: UiSou
                   target="_blank"
                   rel="noreferrer"
                   title={src ? `${src.name}${src.page ? `, page ${src.page}` : ""}` : "From your library"}
-                  className="!no-underline mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sun-100 px-1.5 align-text-top text-[0.7rem] font-bold !text-sun-700 hover:bg-sun-200"
+                  className="!no-underline mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sun-100 px-1.5 align-text-top text-[0.7rem] font-bold !text-chip hover:bg-sun-200"
                 >
                   {m[1]}
                 </a>

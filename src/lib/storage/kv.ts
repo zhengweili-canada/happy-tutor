@@ -13,6 +13,7 @@ import { config } from "@/lib/config";
  *   CONV#<convId>      MSG#<seq>            chat message
  *   USER#<userId>      DOC#<docId>          document metadata
  *   CHUNKS#<userId>    <docId>#<index>      document chunk + embedding
+ *   LIMIT#<rule>#<who> WINDOW#<start>       usage counter (expires by itself)
  */
 export interface Item {
   pk: string;
@@ -33,6 +34,8 @@ export interface KV {
   put(item: Item): Promise<void>;
   /** Writes only if no item with this key exists. Returns false if it did. */
   putIfAbsent(item: Item): Promise<boolean>;
+  /** Atomically adds 1 to a counter and returns the new count. `expiresAt` is in epoch seconds. */
+  increment(pk: string, sk: string, expiresAt: number): Promise<number>;
   query<T extends Item>(pk: string, opts?: QueryOptions): Promise<T[]>;
   delete(pk: string, sk: string): Promise<void>;
   deleteMany(keys: Array<{ pk: string; sk: string }>): Promise<void>;

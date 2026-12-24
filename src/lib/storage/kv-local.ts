@@ -60,6 +60,16 @@ export function createLocalKV(): KV {
       flush();
       return true;
     },
+    async increment(pk, sk, expiresAt) {
+      const p = partition(pk);
+      const now = Date.now() / 1000;
+      // DynamoDB removes expired counters by itself; here, tidy this one's old windows.
+      for (const [key, i] of p) if (typeof i.expiresAt === "number" && i.expiresAt < now) p.delete(key);
+      const count = Number(p.get(sk)?.count ?? 0) + 1;
+      p.set(sk, { pk, sk, count, expiresAt });
+      flush();
+      return count;
+    },
     async query<T extends Item>(pk: string, opts: QueryOptions = {}) {
       const p = data.get(pk);
       if (!p) return [];

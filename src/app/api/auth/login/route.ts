@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { hashPassword, startSession, verifyPassword } from "@/lib/auth";
 import { HttpError, route } from "@/lib/http";
+import { limitLogin } from "@/lib/limits";
 import { findUserForLogin } from "@/lib/repo/users";
 
 const Body = z.object({
@@ -14,6 +15,7 @@ let dummyHash: Promise<string> | null = null;
 
 export const POST = route(async (req: Request) => {
   const { email, password } = Body.parse(await req.json());
+  await limitLogin(req, email);
   const found = await findUserForLogin(email);
   const ok = await verifyPassword(password, found?.passwordHash ?? (await (dummyHash ??= hashPassword("not-a-real-password"))));
   if (!found || !ok) throw new HttpError(401, "That email and password don't match.");

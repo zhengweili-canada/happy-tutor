@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { hashPassword, startSession } from "@/lib/auth";
 import { HttpError, route } from "@/lib/http";
+import { limitSignup } from "@/lib/limits";
 import { createUser, EmailTakenError } from "@/lib/repo/users";
 import { MAX_AGE, MIN_AGE } from "@/lib/persona";
 
@@ -15,6 +16,7 @@ const Body = z.object({
 
 export const POST = route(async (req: Request) => {
   const body = Body.parse(await req.json());
+  await limitSignup(req);
   try {
     const user = await createUser({ ...body, passwordHash: await hashPassword(body.password) });
     await startSession(user.id);

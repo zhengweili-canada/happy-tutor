@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { HttpError, route } from "@/lib/http";
+import { limitUpload } from "@/lib/limits";
 import { listDocuments, toUiDocument } from "@/lib/repo/documents";
 import { ingestUpload } from "@/lib/rag/ingest";
 
@@ -19,6 +20,7 @@ export const POST = route(async (req: Request) => {
   const form = await req.formData();
   const file = form.get("file");
   if (!(file instanceof File)) throw new HttpError(400, "No file was uploaded.");
+  await limitUpload(user.id);
   const doc = await ingestUpload(user.id, file);
   return NextResponse.json({ document: toUiDocument(doc) }, { status: doc.status === "error" ? 422 : 200 });
 });

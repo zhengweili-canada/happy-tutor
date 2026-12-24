@@ -262,6 +262,8 @@ HappyTutor.GuardrailId = ...
 
 - Switch to Claude once your account has access: `npx cdk deploy -c bedrockChatModelId=global.anthropic.claude-haiku-5-5 -c bedrockAdvancedModelId=anthropic.claude-sonnet-5`
 - Claude Haiku 5.5 for everything: `npx cdk deploy -c bedrockChatModelId=global.anthropic.claude-haiku-5-5 -c bedrockAdvancedModelId=global.anthropic.claude-haiku-5-5`
+- Messages per student per day: `npx cdk deploy -c dailyMessageLimit=50` (default 100)
+- A region other than us-east-1: also pass `-c cloudFrontPrefixListId=pl-...`; `infra/bin/happy-tutor.ts` shows how to look it up
 - Change the age split: `npx cdk deploy -c advancedModelMinAge=13` (use `4` to send everyone to the advanced model, `19` to send nobody)
 - Different models: `npx cdk deploy -c bedrockChatModelId=anthropic.claude-haiku-5-5 -c bedrockAdvancedModelId=anthropic.claude-opus-5-5`
 - A model to retry with when the tutor declines: `npx cdk deploy -c bedrockFallbackModelId=anthropic.claude-sonnet-5-5`
@@ -302,7 +304,7 @@ These matter for a product used by children. The stack does not do them for you.
 
 1. **Custom domain.** Request an ACM certificate in us-east-1 and add it and the domain to the CloudFront `Distribution` in the stack (`domainNames`, `certificate`). Point DNS at CloudFront.
 2. **Children's privacy law.** COPPA (US), GDPR-K / UK Children's Code and similar laws require verifiable parental consent for under-13s, a privacy notice, and data deletion on request. Add parent accounts and consent before opening sign-up to children. Get legal advice.
-3. **Abuse protection.** Attach AWS WAF to CloudFront with a rate-based rule on `/api/auth/*` (slows password guessing) and the AWS managed common rule set.
+3. **Abuse protection.** The app already limits messages and uploads per student, sign-ups per network address, and login tries, and the load balancer only accepts traffic from CloudFront. For more, attach AWS WAF to CloudFront with a rate-based rule on `/api/auth/*` (slows password guessing) and the AWS managed common rule set.
 4. **Budgets and alerts.** In **Billing**, open **Budgets** and create a monthly cost budget with an email alert. Bedrock usage grows with traffic.
 5. **Auditing.** Make sure CloudTrail is on for the account.
 6. **Guardrail tuning.** Review the filters on `happy-tutor-kids` and add denied topics if needed. It currently checks student messages only; replies are guided by the system prompt.
@@ -335,6 +337,8 @@ These steps permanently delete all user data.
 | `AccessDeniedException` for `bedrock-mantle` or `bedrock:InvokeModel` in the ECS logs | The task role is missing a permission. The stack grants `bedrock-mantle:CreateInference` (the action Claude on Bedrock uses) and `bedrock:InvokeModel` (Titan). Check `infra/lib/happy-tutor-stack.ts`. |
 | `cdk deploy` fails while building the image | Docker Desktop isn't running, or (on Intel) ARM emulation isn't available; see the note in B3. |
 | ECS tasks keep restarting | Look at the ECS logs. `SESSION_SECRET must be set` means the secret wasn't injected; `S3_BUCKET must be set` means an environment variable is missing. |
+| "Too many new accounts were made from here" | More than 20 sign-ups in an hour from one network, for example a whole class. Raise `SIGNUPS_PER_HOUR` in the container environment in `infra/lib/happy-tutor-stack.ts` and redeploy. |
+| Opening the load balancer's own address times out | Expected: only CloudFront may connect. Use the `Url` output. |
 | Uploads fail with "Files must be smaller than 15 MB" | That's the app's limit. Larger files need the presigned-upload design in the README's "Next steps". |
 | Replies stop after about 60 seconds | A proxy closed the stream. The app pings every 10 seconds; if you put another proxy in front, raise its idle timeout. |
 

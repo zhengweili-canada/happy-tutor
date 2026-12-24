@@ -17,6 +17,9 @@ export interface HappyTutorProps extends cdk.StackProps {
   bedrockAdvancedModelId: string;
   advancedModelMinAge: number;
   bedrockFallbackModelId: string;
+  dailyMessageLimit: number;
+  /** AWS-managed list of CloudFront addresses in this region. */
+  cloudFrontPrefixListId: string;
 }
 
 /**
@@ -37,6 +40,7 @@ export class HappyTutorStack extends cdk.Stack {
       partitionKey: { name: "pk", type: dynamodb.AttributeType.STRING },
       sortKey: { name: "sk", type: dynamodb.AttributeType.STRING },
       billing: dynamodb.Billing.onDemand(),
+      timeToLiveAttribute: "expiresAt", // usage-limit counters delete themselves
       pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
       deletionProtection: true,
       removalPolicy: cdk.RemovalPolicy.RETAIN,
@@ -97,6 +101,7 @@ export class HappyTutorStack extends cdk.Stack {
       desiredCount: 2,
       minHealthyPercent: 100,
       publicLoadBalancer: true,
+      openListener: false, // only CloudFront may connect, see below
       circuitBreaker: { rollback: true },
       runtimePlatform: { cpuArchitecture: ecs.CpuArchitecture.ARM64 },
       taskImageOptions: {
@@ -115,6 +120,8 @@ export class HappyTutorStack extends cdk.Stack {
           BEDROCK_ADVANCED_MODEL_ID: props.bedrockAdvancedModelId,
           ADVANCED_MODEL_MIN_AGE: String(props.advancedModelMinAge),
           ...(props.bedrockFallbackModelId ? { BEDROCK_FALLBACK_MODEL_ID: props.bedrockFallbackModelId } : {}),
+          DAILY_MESSAGE_LIMIT: String(props.dailyMessageLimit),
+          TRUSTED_PROXIES: "2", // CloudFront, then the load balancer
           EMBEDDINGS_PROVIDER: "bedrock",
           BEDROCK_EMBEDDING_MODEL_ID: "amazon.titan-embed-text-v2:0",
           BEDROCK_GUARDRAIL_ID: guardrail.attrGuardrailId,
@@ -124,6 +131,13 @@ export class HappyTutorStack extends cdk.Stack {
       },
     });
     service.targetGroup.configureHealthCheck({ path: "/login", healthyHttpCodes: "200" });
+    // Without this, anyone could skip CloudFront and its HTTPS, and fake the
+    // visitor address that the sign-up and login limits rely on.
+    service.loadBalancer.connections.allowFrom(
+      ec2.Peer.prefixList(props.cloudFrontPrefixListId),
+      ec2.Port.tcp(80),
+      "CloudFront only",
+    );
     // Streaming replies and uploads can take a while.
     service.loadBalancer.setAttribute("idle_timeout.timeout_seconds", "300");
     service.service.autoScaleTaskCount({ minCapacity: 2, maxCapacity: 10 }).scaleOnCpuUtilization("Cpu", {

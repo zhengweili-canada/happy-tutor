@@ -24,6 +24,8 @@ export async function* streamNova(opts: {
   system: string;
   messages: Anthropic.MessageParam[];
   maxTokens: number;
+  /** Let the model reason before answering (Nova 2 only; slower, but it checks maths properly). */
+  reasoning?: "low" | "medium";
 }): AsyncGenerator<string, { text: string; refused: boolean }> {
   const out = await runtime().send(
     new ConverseStreamCommand({
@@ -31,6 +33,9 @@ export async function* streamNova(opts: {
       system: [{ text: opts.system }],
       messages: toConverseMessages(opts.messages),
       inferenceConfig: { maxTokens: opts.maxTokens },
+      ...(opts.reasoning && /nova-2-/.test(opts.model)
+        ? { additionalModelRequestFields: { reasoningConfig: { type: "enabled", maxReasoningEffort: opts.reasoning } } }
+        : {}),
     }),
   );
   let text = "";

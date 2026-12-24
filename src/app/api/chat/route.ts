@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { config } from "@/lib/config";
 import { HttpError, route } from "@/lib/http";
+import { limitChat } from "@/lib/limits";
 import { runTurn } from "@/lib/tutor/chat";
 import type { ChatEvent } from "@/lib/chat-types";
 
@@ -22,6 +23,7 @@ const Body = z.object({
 export const POST = route(async (req: Request) => {
   const user = await requireUser();
   const body = Body.parse(await req.json());
+  await limitChat(user.id);
   const turn = runTurn({ user, ...body });
 
   // Pull the first event eagerly so input errors become proper HTTP errors.

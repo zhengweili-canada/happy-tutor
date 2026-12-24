@@ -26,9 +26,10 @@ import { mockReply, mockTokens } from "./mock";
 import { adaptMessagesForModel, isNovaModel, usesInvokeModel } from "./models";
 import { streamNova } from "@/lib/llm/nova";
 import { chatModelFor } from "./routing";
+import { hintReminder, hintStage } from "./hints";
 
 const MAX_TOKENS = 32000;
-/** Nova replies have no thinking, so a smaller cap is plenty for a tutoring answer. */
+/** Covers Nova's short reasoning plus a tutoring-length answer. */
 const NOVA_MAX_TOKENS = 4096;
 const MAX_HISTORY_MESSAGES = 200;
 
@@ -163,8 +164,11 @@ async function* streamNovaReply(
   const stream = streamNova({
     model,
     system,
-    messages: adaptMessagesForModel(messages, model),
+    // Consecutive user turns are merged, so this lands right after the student's message.
+    messages: [...adaptMessagesForModel(messages, model), { role: "user", content: hintReminder(messages) }],
     maxTokens: NOVA_MAX_TOKENS,
+    // Follow-ups may contain the student's answer; without reasoning Nova often misjudges it.
+    reasoning: hintStage(messages) === "follow-up" ? "low" : undefined,
   });
   let next = await stream.next();
   while (!next.done) {

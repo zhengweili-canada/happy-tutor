@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import type { UiSource } from "@/lib/chat-types";
+import { normalizeMath } from "@/lib/math-delimiters";
 
 /** Turns citation markers like [2] into links the renderer shows as source chips. */
 function linkCitations(text: string) {
@@ -42,7 +43,7 @@ export function Markdown({ text, sources = [] }: { text: string; sources?: UiSou
           },
         }}
       >
-        {linkCitations(text)}
+        {linkCitations(normalizeMath(text))}
       </ReactMarkdown>
     </div>
   );

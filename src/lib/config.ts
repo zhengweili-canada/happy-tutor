@@ -31,6 +31,13 @@ const schema = z.object({
   BEDROCK_GUARDRAIL_ID: z.string().default(""),
   BEDROCK_GUARDRAIL_VERSION: z.string().default("DRAFT"),
 
+  // Usage limits (lib/limits.ts). Days reset at midnight UTC.
+  DAILY_MESSAGE_LIMIT: z.coerce.number().int().min(1).default(100),
+  DAILY_UPLOAD_LIMIT: z.coerce.number().int().min(1).default(20),
+  SIGNUPS_PER_HOUR: z.coerce.number().int().min(1).default(20),
+  // How many proxies we run in front of the app (CloudFront + load balancer = 2).
+  TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
+
   EMBEDDINGS_PROVIDER: z.enum(["bedrock", "local"]).default("local"),
   BEDROCK_EMBEDDING_MODEL_ID: z.string().default("amazon.titan-embed-text-v2:0"),
   EMBEDDING_DIMENSIONS: z.coerce.number().int().default(1024),

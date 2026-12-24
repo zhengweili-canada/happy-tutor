@@ -7,6 +7,7 @@ export class HttpError extends Error {
   constructor(
     public status: number,
     message: string,
+    public headers?: Record<string, string>,
   ) {
     super(message);
   }
@@ -24,7 +25,7 @@ export function route<Args extends unknown[]>(
         return NextResponse.json({ error: "Please log in." }, { status: 401 });
       }
       if (err instanceof HttpError) {
-        return NextResponse.json({ error: err.message }, { status: err.status });
+        return NextResponse.json({ error: err.message }, { status: err.status, headers: err.headers });
       }
       if (err instanceof ZodError) {
         const first = err.issues[0];

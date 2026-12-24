@@ -7,6 +7,7 @@ import {
   GetCommand,
   PutCommand,
   QueryCommand,
+  UpdateCommand,
   type QueryCommandInput,
 } from "@aws-sdk/lib-dynamodb";
 import { config } from "@/lib/config";
@@ -45,6 +46,19 @@ export function createDynamoKV(): KV {
         if (err instanceof ConditionalCheckFailedException) return false;
         throw err;
       }
+    },
+    async increment(pk, sk, expiresAt) {
+      const out = await doc.send(
+        new UpdateCommand({
+          TableName,
+          Key: { pk, sk },
+          UpdateExpression: "SET expiresAt = :exp ADD #count :one",
+          ExpressionAttributeNames: { "#count": "count" },
+          ExpressionAttributeValues: { ":exp": expiresAt, ":one": 1 },
+          ReturnValues: "UPDATED_NEW",
+        }),
+      );
+      return Number(out.Attributes?.count);
     },
     async query<T extends Item>(pk: string, opts: QueryOptions = {}) {
       const items: T[] = [];

@@ -4,7 +4,7 @@
 import { useTheme } from "next-themes";
 import { setSiteTheme, setThemePaused, useSiteTheme, useThemePaused } from "@/lib/site-theme";
 import { themes, type ThemeId } from "@/lib/themes";
-import { MoonIcon, PaletteIcon, PauseIcon, PlayIcon, SunIcon } from "./icons";
+import { ChevronsIcon, MoonIcon, PaletteIcon, PauseIcon, PlayIcon, SunIcon } from "./icons";
 
 const box =
   "h-11 rounded-xl border border-ink/10 bg-card text-ink-soft hover:border-sun-300 hover:text-ink md:h-9";
@@ -19,19 +19,21 @@ export function ThemeControls({ className = "" }: { className?: string }) {
   return (
     <div className={`flex items-center gap-1.5 ${className}`}>
       <label className={`${box} relative flex min-w-0 items-center focus-within:ring-2 focus-within:ring-sun-400`}>
-        <PaletteIcon className="pointer-events-none absolute left-2.5 h-4 w-4" />
+        <PaletteIcon className="pointer-events-none absolute left-3 h-4 w-4" />
         <span className="sr-only">Theme</span>
-        {/* 16px on phones: with smaller text, iPhones zoom in on the menu */}
+        {/* 16px on phones: with smaller text, iPhones zoom in on the menu. appearance-none because
+            Safari's own menu style ignores the padding and puts the text under the icon. */}
         <select
           value={theme ?? ""}
           onChange={(e) => setSiteTheme(e.target.value as ThemeId | "")}
-          className="h-full w-full min-w-0 cursor-pointer rounded-xl bg-transparent pl-8 text-base outline-none md:text-sm"
+          className="h-full w-full min-w-0 cursor-pointer appearance-none truncate rounded-xl bg-transparent pr-8 pl-9 text-base outline-none md:text-sm"
         >
           <option value="" className="bg-card text-ink">No theme</option>
           {themes.map(({ id, label }) => (
             <option key={id} value={id} className="bg-card text-ink">{label}</option>
           ))}
         </select>
+        <ChevronsIcon className="pointer-events-none absolute right-2.5 h-4 w-4" />
       </label>
       {theme && (
         <button type="button" onClick={() => setThemePaused(!paused)} className={`theme-pause ${button}`} aria-label={motion} title={motion}>

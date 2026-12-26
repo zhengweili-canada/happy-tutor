@@ -17,6 +17,9 @@ export const PlusIcon = ({ className }: P) => (
 export const ClipIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
 );
+export const MicIcon = ({ className }: P) => (
+  <svg {...base(className)}><rect x="9" y="2.5" width="6" height="12" rx="3" /><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7" /></svg>
+);
 export const SendIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M12 19V5M5 12l7-7 7 7" /></svg>
 );
@@ -43,6 +46,9 @@ export const LogoutIcon = ({ className }: P) => (
 );
 export const PaletteIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-.9 2-1.9 0-1.3-1-1.6-1-2.7 0-1 .8-1.7 1.9-1.7H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3Z" /><path d="M7.5 11.5h.01M10 7.5h.01M15 7.5h.01" /></svg>
+);
+export const ChevronsIcon = ({ className }: P) => (
+  <svg {...base(className)}><path d="m8 9 4-4 4 4M8 15l4 4 4-4" /></svg>
 );
 export const PauseIcon = ({ className }: P) => (
   <svg {...base(className)}><path d="M9 5v14M15 5v14" /></svg>

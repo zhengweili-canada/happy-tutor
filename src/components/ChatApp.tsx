@@ -30,7 +30,15 @@ const SUGGESTIONS: Record<string, string[]> = {
 
 let fileCounter = 0;
 
-export function ChatApp({ user: initialUser, initialConversationId }: { user: ClientUser; initialConversationId: string | null }) {
+export function ChatApp({
+  user: initialUser,
+  initialConversationId,
+  voice,
+}: {
+  user: ClientUser;
+  initialConversationId: string | null;
+  voice: boolean;
+}) {
   const [user, setUser] = useState(initialUser);
   const [conversations, setConversations] = useState<UiConversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(initialConversationId);
@@ -336,6 +344,7 @@ export function ChatApp({ user: initialUser, initialConversationId }: { user: Cl
             onChange={setDraft}
             pending={pending}
             busy={busy}
+            voice={voice}
             onSend={send}
             onStop={stop}
             onFiles={addFiles}

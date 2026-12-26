@@ -26,7 +26,7 @@ export function Sidebar(props: {
     <>
       {props.open && <div className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={props.onClose} />}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-sun-100 bg-sun-50 transition-transform md:static md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-80 max-w-[90vw] flex-col border-r border-sun-100 bg-sun-50 transition-transform md:static md:w-72 md:translate-x-0 ${
           props.open ? "translate-x-0" : "-translate-x-full"
         }`}
       >

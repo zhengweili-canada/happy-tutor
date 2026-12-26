@@ -13,12 +13,13 @@ Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3*
 - **Uploads in the chat.** 📎 button, drag and drop or paste. Supports PDF, DOCX, TXT/MD/CSV and images (PNG/JPG/GIF/WebP).
   - Photos and scanned PDFs are transcribed with Claude's vision, so a phone photo of a worksheet becomes searchable text.
   - A picture attached to a message is also shown to Claude for that turn.
+- **Speaking instead of typing.** The microphone button turns speech into text with **Amazon Transcribe** and puts it in the message box, so it can be checked before sending. Recordings aren't saved. Browsers only allow the microphone on https pages and on `localhost`.
 - **A RAG index for each user.** Files are chunked, embedded and stored under the user's own partition. Each question retrieves the best passages from *that* child's library. Files attached to the current message always contribute passages. Replies cite their sources as numbered chips that open the original file.
 - **Age-adaptive persona.** Five age bands, each with its own vocabulary, sentence length, use of emoji and depth. Teaching is Socratic: hints first, then a worked example. Settings can change mid-chat: the change is appended to the conversation (as a system message, or as a tagged note for models such as Claude Sonnet 5 that don't accept those), so the system prompt is never rewritten.
 - **Choice of models.** By default the tutor runs on **Amazon Nova 2 Lite** (Bedrock Converse API), which needs no extra model access. Claude can be switched on with two settings once the AWS account has access: Claude Haiku 5.5 for students under 15 and Claude Sonnet 5 for older students and photo reading (the cut-off age is one setting). See [docs/aws-setup.md](docs/aws-setup.md).
 - **Hints before answers.** Practice questions get one hint at a time; a student who stays stuck gets a similar worked example and then the full solution. Amazon Nova needs help keeping to this, so the app works out which step the student is on and tells it (`src/lib/tutor/hints.ts`).
 - **Memory between chats.** Happy keeps one short learning note per student (what they can do, what is tricky, what they like), brings it up to date when a new chat starts and uses it there. Worries, personal details and blocked messages are kept out. It can be read, edited, cleared or switched off in Settings (`src/lib/tutor/memory.ts`).
-- **Usage limits.** Daily messages and uploads per student, plus sign-up and login throttling (`src/lib/limits.ts`), so one visitor can't run up the AI bill.
+- **Usage limits.** Daily messages, recordings and uploads per student, plus sign-up and login throttling (`src/lib/limits.ts`), so one visitor can't run up the AI bill.
 - **Child safety.** A child-safety system prompt (no personal data, signposting to trusted adults, no doing homework for them), an optional Bedrock Guardrail on every student message, a caring reply instead of the usual block message when a blocked message sounds like a child reporting harm (`src/lib/tutor/care.ts`), and a friendly redirect (after an optional retry on a fallback model) when Claude declines a request.
 - **My library.** Lists, opens and deletes documents, and "Ask about it" attaches a document to the next message.
 
@@ -57,7 +58,7 @@ Other commands: `npm test` (unit tests), `npm run typecheck`, `npm run build`.
 node scripts/bedrock-smoke-test.mjs
 ```
 
-This calls both tutor models, the fallback model (if set) and Titan embeddings with your AWS credentials and prints PASS or FAIL for each. If Claude fails with `403 ... is not available for this account`, the account hasn't completed Anthropic's model access step yet. Open the Amazon Bedrock console, go to **Model catalog**, choose a Claude model and complete the access request, then accept the agreement for each model the app uses. You can confirm it with:
+This calls both tutor models, the fallback model (if set), Titan embeddings and Amazon Transcribe with your AWS credentials and prints PASS or FAIL for each. If Claude fails with `403 ... is not available for this account`, the account hasn't completed Anthropic's model access step yet. Open the Amazon Bedrock console, go to **Model catalog**, choose a Claude model and complete the access request, then accept the agreement for each model the app uses. You can confirm it with:
 
 ```bash
 aws bedrock get-foundation-model-availability --model-id anthropic.claude-haiku-5-5
@@ -142,10 +143,12 @@ See [`env.example`](env.example) for every setting. The main ones:
 | `COOKIE_SECURE` | on in production | Login cookies need HTTPS. `npm run home` sets `false`, because home addresses are plain http |
 | `DAILY_MESSAGE_LIMIT` | `100` | Messages per student per day (resets at midnight UTC) |
 | `DAILY_UPLOAD_LIMIT` | `20` | Uploads per student per day |
+| `DAILY_VOICE_LIMIT` | `100` | Recordings (up to a minute each) per student per day |
 | `SIGNUPS_PER_HOUR` | `20` | New accounts per network address per hour. Raise it if a whole class signs up from one school network |
 | `TRUSTED_PROXIES` | `0` | Proxies in front of the app, used to find the visitor's real address. The CDK stack sets `2` (CloudFront + load balancer) |
 | `TUTOR_EFFORT` | `medium` | Claude effort: `low` is cheaper and faster, `high` is better for hard math |
 | `EMBEDDINGS_PROVIDER` | `local` | `bedrock` (Titan V2) or `local` |
+| `SPEECH_PROVIDER` | follows `LLM_PROVIDER` | Microphone button: `transcribe`, `mock` or `off`. When unset, `bedrock` uses `transcribe`, `mock` uses `mock` and `anthropic` turns it off |
 | `STORAGE_DRIVER` | `local` | `aws` (DynamoDB + S3) or `local` |
 | `BEDROCK_GUARDRAIL_ID` | (empty) | Guardrail checked against every student message |
 

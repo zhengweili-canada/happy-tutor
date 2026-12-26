@@ -33,8 +33,12 @@ const schema = z.object({
   BEDROCK_GUARDRAIL_ID: z.string().default(""),
   BEDROCK_GUARDRAIL_VERSION: z.string().default("DRAFT"),
 
+  // Microphone button: "transcribe" (Amazon Transcribe), "mock" or "off". Follows LLM_PROVIDER when unset.
+  SPEECH_PROVIDER: z.enum(["transcribe", "mock", "off"]).optional(),
+
   // Usage limits (lib/limits.ts). Days reset at midnight UTC.
   DAILY_MESSAGE_LIMIT: z.coerce.number().int().min(1).default(100),
+  DAILY_VOICE_LIMIT: z.coerce.number().int().min(1).default(100),
   DAILY_UPLOAD_LIMIT: z.coerce.number().int().min(1).default(20),
   SIGNUPS_PER_HOUR: z.coerce.number().int().min(1).default(20),
   // How many proxies we run in front of the app (CloudFront + load balancer = 2).
@@ -67,6 +71,12 @@ export function config(): Config {
   }
   cached = parsed;
   return parsed;
+}
+
+/** What the microphone button uses. Only setups that already use AWS for the tutor send speech there. */
+export function speechProvider(): "transcribe" | "mock" | "off" {
+  const c = config();
+  return c.SPEECH_PROVIDER ?? ({ bedrock: "transcribe", mock: "mock", anthropic: "off" } as const)[c.LLM_PROVIDER];
 }
 
 /** Model IDs for the configured provider (see tutor/routing.ts). */

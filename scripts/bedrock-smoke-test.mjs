@@ -1,7 +1,8 @@
-// Checks that this AWS account can reach everything Happy Tutor uses on Bedrock.
+// Checks that this AWS account can reach everything Happy Tutor uses on Bedrock, and Amazon Transcribe.
 // Usage: node scripts/bedrock-smoke-test.mjs   (uses your normal AWS credentials)
 import { AnthropicBedrock, AnthropicBedrockMantle } from "@anthropic-ai/bedrock-sdk";
 import { BedrockRuntimeClient, ConverseCommand, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
+import { StartStreamTranscriptionCommand, TranscribeStreamingClient } from "@aws-sdk/client-transcribe-streaming";
 
 const region = process.env.AWS_REGION ?? "us-east-1";
 const chatModel = process.env.BEDROCK_CHAT_MODEL_ID ?? "global.amazon.nova-2-lite-v1:0";
@@ -64,6 +65,21 @@ const results = [
     );
     const { embedding } = JSON.parse(new TextDecoder().decode(out.body));
     return `dims=${embedding.length}`;
+  }),
+  await check("Speech to text (Amazon Transcribe)", async () => {
+    // One second of silence: enough to prove access, with no words expected back.
+    const silence = async function* () {
+      for (let i = 0; i < 10; i++) yield { AudioEvent: { AudioChunk: new Uint8Array(3200) } };
+    };
+    const out = await new TranscribeStreamingClient({ region }).send(
+      new StartStreamTranscriptionCommand({
+        LanguageCode: "en-US",
+        MediaEncoding: "pcm",
+        MediaSampleRateHertz: 16000,
+        AudioStream: silence(),
+      }),
+    );
+    for await (const _ of out.TranscriptResultStream ?? []); // throws if AWS reports a problem
   }),
 ];
 process.exit(results.every(Boolean) ? 0 : 1);

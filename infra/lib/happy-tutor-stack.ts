@@ -30,6 +30,7 @@ export interface HappyTutorProps extends cdk.StackProps {
  *                                              |-> DynamoDB  users, chats, chunk embeddings
  *                                              |-> S3        original uploaded documents
  *                                              |-> Bedrock   Claude (tutor + vision), Titan embeddings
+ *                                              |-> Transcribe spoken messages to text
  *                                              '-> Bedrock Guardrail on student messages
  */
 export class HappyTutorStack extends cdk.Stack {
@@ -154,6 +155,15 @@ export class HappyTutorStack extends cdk.Stack {
         sid: "Guardrail",
         actions: ["bedrock:ApplyGuardrail"],
         resources: [guardrail.attrGuardrailArn],
+      }),
+    );
+
+    role.addToPrincipalPolicy(
+      new iam.PolicyStatement({
+        // The microphone button. This action can't be limited to a resource.
+        sid: "SpeechToText",
+        actions: ["transcribe:StartStreamTranscription"],
+        resources: ["*"],
       }),
     );
 

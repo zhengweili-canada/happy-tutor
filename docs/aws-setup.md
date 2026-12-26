@@ -15,6 +15,7 @@ All commands assume **us-east-1**. You can use another region if Amazon Nova 2 L
 | Tutor once Claude access is granted (optional) | Amazon Bedrock: Claude Haiku 5.5 (under 15), Claude Sonnet 5 (15+, photos) | Billed per token |
 | Search embeddings | Amazon Bedrock: Titan Text Embeddings V2 | Billed per token, very cheap |
 | Safety filter | Amazon Bedrock Guardrails | Checks every student message |
+| Microphone button | Amazon Transcribe | About $0.01 a minute of speech; recordings aren't saved |
 | Users, chats, search index | DynamoDB (1 table, on-demand) | Point-in-time recovery on |
 | Uploaded files | S3 (private, encrypted, versioned) | |
 | Session signing key | Secrets Manager | Generated for you |

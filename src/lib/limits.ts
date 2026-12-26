@@ -44,6 +44,18 @@ export async function limitChat(userId: string): Promise<void> {
   });
 }
 
+/** Speech is billed by the second; one recording is at most about a minute (lib/voice.ts). */
+export async function limitVoice(userId: string): Promise<void> {
+  await useOnce({
+    name: "voice-minute", who: userId, max: 10, windowSec: MINUTE,
+    message: "Whoa, that's fast! Take a breath and try again in a minute.",
+  });
+  await useOnce({
+    name: "voice-day", who: userId, max: config().DAILY_VOICE_LIMIT, windowSec: DAY,
+    message: "You've used the microphone a lot today! You can still type your questions.",
+  });
+}
+
 /** Uploads are read and indexed by AI models, so they cost money too. */
 export async function limitUpload(userId: string): Promise<void> {
   await useOnce({

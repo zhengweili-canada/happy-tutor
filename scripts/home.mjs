@@ -2,25 +2,29 @@
 //
 //   npm run home           start the app
 //   npm run home:filter    once: create the safety filter in your AWS account
+//   npm run home:parent    set or change the password of the parent page (/parent)
 //
-// Accounts, chats, files, the login key and the filter ID stay in ./.data-home (never committed).
+// Accounts, chats, files, the login key, the filter ID and a hash of the parent password stay in ./.data-home (never committed).
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
+import bcrypt from "bcryptjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const dataDir = path.join(root, ".data-home");
 const filterFile = path.join(dataDir, "guardrail.json");
 const keyFile = path.join(dataDir, "session-secret");
+const parentFile = path.join(dataDir, "parent-password-hash");
 const region = "us-east-1";
 const port = process.env.PORT || "3100"; // not 3000, which many other local sites use
 
 fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 
 if (process.argv[2] === "create-filter") createFilter();
+else if (process.argv[2] === "parent-password") await setParentPassword();
 else await start();
 
 function createFilter() {
@@ -40,6 +44,55 @@ function createFilter() {
   const { version } = aws("create-guardrail-version", "--guardrail-identifier", guardrailId);
   fs.writeFileSync(filterFile, JSON.stringify({ id: guardrailId, version }, null, 2) + "\n");
   console.log(`Safety filter created (${guardrailId}, version ${version}).`);
+}
+
+/** Asks for a password without showing it. */
+function askHidden(question) {
+  const { stdin, stdout } = process;
+  stdout.write(question);
+  return new Promise((resolve) => {
+    let typed = "";
+    stdin.setRawMode(true);
+    stdin.setEncoding("utf8");
+    stdin.resume();
+    const onData = (data) => {
+      for (const key of data) {
+        if (key === "\u0003") {
+          stdin.setRawMode(false);
+          stdout.write("\nNothing was changed.\n");
+          process.exit(1);
+        } else if (key === "\r" || key === "\n") {
+          stdin.off("data", onData);
+          stdin.setRawMode(false);
+          stdin.pause();
+          stdout.write("\n");
+          return resolve(typed);
+        } else if (key === "\u007f" || key === "\b") typed = typed.slice(0, -1);
+        else if (key >= " ") typed += key;
+      }
+    };
+    stdin.on("data", onData);
+  });
+}
+
+async function setParentPassword() {
+  if (!process.stdin.isTTY) {
+    console.error("Run this in a terminal window, so you can type the password.");
+    process.exit(1);
+  }
+  console.log("This password opens the parent page. Choose one the children don't know (at least 8 characters).");
+  console.log("Nothing shows while you type.\n");
+  const password = await askHidden("New parent password: ");
+  if (password.length < 8 || Buffer.byteLength(password) > 72) {
+    console.error("It needs at least 8 characters, and no more than 72. Nothing was changed.");
+    process.exit(1);
+  }
+  if ((await askHidden("Type it again: ")) !== password) {
+    console.error("Those two don't match. Nothing was changed.");
+    process.exit(1);
+  }
+  fs.writeFileSync(parentFile, await bcrypt.hash(password, 12), { mode: 0o600 });
+  console.log("\nSaved. If Happy Tutor is running, stop it with Ctrl+C and start it again to use the new password.");
 }
 
 /** True if nothing else is using the port. */
@@ -67,6 +120,8 @@ async function start() {
   const filter = JSON.parse(fs.readFileSync(filterFile, "utf8"));
   if (!fs.existsSync(keyFile)) fs.writeFileSync(keyFile, randomBytes(48).toString("base64url"), { mode: 0o600 });
 
+  const parentHash = fs.existsSync(parentFile) ? fs.readFileSync(parentFile, "utf8") : "";
+
   console.log("Getting Happy Tutor ready...");
   execFileSync("npm", ["run", "build"], {
     cwd: root,
@@ -93,6 +148,7 @@ async function start() {
     BEDROCK_GUARDRAIL_VERSION: filter.version,
     TRUSTED_PROXIES: "0",
     MAX_ACCOUNTS: process.env.MAX_ACCOUNTS || "3", // sign-up closes after this many
+    PARENT_PASSWORD_HASH: parentHash,
   };
   const server = path.join(app, "server.js");
   // On a Mac, caffeinate stops it falling asleep from inactivity while the app runs.
@@ -118,6 +174,7 @@ Happy Tutor is running. Keep this window open.
 
   On this computer:       http://localhost:${port}
   On the same Wi-Fi:      ${addresses.join("  or  ") || "(not connected to a network)"}
+  For parents:            ${parentHash ? `http://localhost:${port}/parent` : "not set up yet. Run npm run home:parent"}
 
 Press Ctrl+C to stop.
 `);

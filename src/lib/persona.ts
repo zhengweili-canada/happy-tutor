@@ -11,6 +11,15 @@ export const TUTOR_STYLES: Array<{ id: TutorStyle; label: string; blurb: string 
   { id: "focused", label: "Focused", blurb: "Calm, straight to the point" },
 ];
 
+export const GENDER_IDS = ["girl", "boy", "unspecified"] as const;
+export type Gender = (typeof GENDER_IDS)[number];
+
+export const GENDERS: Array<{ id: Gender; label: string }> = [
+  { id: "girl", label: "Girl" },
+  { id: "boy", label: "Boy" },
+  { id: "unspecified", label: "Prefer not to say" },
+];
+
 export const MIN_AGE = 4;
 export const MAX_AGE = 18;
 
@@ -92,6 +101,9 @@ export function ageBandFor(age: number): AgeBand {
   const clamped = Math.min(MAX_AGE, Math.max(MIN_AGE, Math.round(age)));
   return AGE_BANDS.find((b) => clamped >= b.minAge && clamped <= b.maxAge)!;
 }
+
+/** Up to this age (about grade 6) word problems are taught with units and bars, not algebra. */
+export const BAR_MODEL_MAX_AGE = 12;
 
 export const STYLE_VOICE: Record<TutorStyle, string> = {
   playful:

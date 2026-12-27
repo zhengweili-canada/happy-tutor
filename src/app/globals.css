@@ -155,6 +155,17 @@ body {
 .prose-tutor th { background: var(--color-sun-50); }
 .prose-tutor .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; }
 
+/* The slider under the dot of a number line (components/Activity.tsx). The dot is drawn by the page,
+   so the slider itself can't be seen; its thumb is wide enough for a finger. */
+.activity-range {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0;
+}
+.activity-range::-webkit-slider-thumb { appearance: none; width: 36px; height: 48px; }
+.activity-range::-moz-range-thumb { width: 36px; height: 48px; border: 0; }
+
 @keyframes bob {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }

@@ -1,29 +1,11 @@
 import "server-only";
-import { modelRoutes } from "@/lib/config";
-import { claude } from "@/lib/llm/client";
-import { askNova } from "@/lib/llm/nova";
+import { askOnce } from "@/lib/llm/ask";
 import { listConversations, listMessages } from "@/lib/repo/conversations";
 import { getMemory, saveMemory, type StudentMemory } from "@/lib/repo/memory";
 import type { User } from "@/lib/repo/users";
 import { cleanNote, learnableLines, notePrompt, parseNote } from "./memory-note";
-import { isNovaModel } from "./models";
 
 const MAX_CHATS = 6;
-
-async function writeNote(prompt: string): Promise<string | null> {
-  const model = modelRoutes().chat;
-  const client = claude(model);
-  if (!client) return null; // mock mode
-  if (isNovaModel(model)) return askNova(model, prompt, 1500);
-  const res = await client.messages.create({
-    model,
-    max_tokens: 4000,
-    output_config: { effort: "low" },
-    messages: [{ role: "user", content: prompt }],
-  });
-  if (res.stop_reason === "refusal") return null;
-  return res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-}
 
 const running = new Map<string, Promise<StudentMemory>>();
 
@@ -64,7 +46,7 @@ async function refresh(user: User): Promise<StudentMemory> {
       if (lines.length) chats.push(lines.join("\n"));
     }
     if (seenAt === memory.seenAt) return memory;
-    const written = chats.length ? await writeNote(notePrompt({ age: user.age, current: memory.text, chats })) : memory.text;
+    const written = chats.length ? await askOnce(notePrompt({ age: user.age, current: memory.text, chats }), { novaMaxTokens: 1500 }) : memory.text;
     const text = written === null ? null : chats.length ? parseNote(written) : written;
     if (text === null) return memory;
     // Someone may have edited, cleared or switched off the note in the meantime: theirs wins.

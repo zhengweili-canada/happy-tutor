@@ -10,7 +10,7 @@ describe("MAX_ACCOUNTS", () => {
     process.env.MAX_ACCOUNTS = "3";
     users = await import("./users");
   });
-  const person = (email: string) => ({ email, passwordHash: "x", displayName: "Kid", age: 9, style: "balanced" as const });
+  const person = (email: string) => ({ email, passwordHash: "x", displayName: "Kid", age: 9, gender: "girl" as const, style: "balanced" as const });
 
   it("doesn't use up a place when the email is taken", async () => {
     await users.createUser(person("a@example.com"));

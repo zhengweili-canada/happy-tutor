@@ -24,24 +24,30 @@ export function cleanNote(text: string): string {
  * blocked, and anything that sounds like a worry or someone hurting the child,
  * are left out together with Happy's reply: those never belong in a learning note.
  */
-export function learnableLines(messages: StoredMessage[], since: string): string[] {
-  const lines: string[] = [];
+export function learnable(messages: StoredMessage[]): LearnableMessage[] {
+  const kept: LearnableMessage[] = [];
   let skipReply = false;
   for (const m of messages) {
     if (m.role === "system") continue;
-    if (m.role === "user") {
-      skipReply = m.api.text.startsWith("[This message was blocked") || soundsLikeTrouble(m.text);
-      if (skipReply || m.createdAt <= since) continue;
-      const files = m.attachments.length ? ` (attached: ${m.attachments.map((a) => a.name).join(", ")})` : "";
-      lines.push(`Student: ${clip(m.text, 600)}${files}`);
-    } else if (!skipReply && m.createdAt > since) {
-      lines.push(`Happy: ${clip(m.text, 400)}`);
-    }
+    if (m.role === "user") skipReply = m.api.text.startsWith("[This message was blocked") || soundsLikeTrouble(m.text);
+    if (!skipReply) kept.push(m);
   }
-  return lines.slice(-MAX_MESSAGES);
+  return kept;
 }
 
-const clip = (s: string, n: number) => {
+export type LearnableMessage = Exclude<StoredMessage, { role: "system" }>;
+
+const filesNote = (m: LearnableMessage) =>
+  m.role === "user" && m.attachments.length ? ` (attached: ${m.attachments.map((a) => a.name).join(", ")})` : "";
+
+export function learnableLines(messages: StoredMessage[], since: string): string[] {
+  return learnable(messages)
+    .filter((m) => m.createdAt > since)
+    .map((m) => (m.role === "user" ? `Student: ${clip(m.text, 600)}${filesNote(m)}` : `Happy: ${clip(m.text, 400)}`))
+    .slice(-MAX_MESSAGES);
+}
+
+export const clip = (s: string, n: number) => {
   const t = s.replace(/\s+/g, " ").trim();
   return t.length > n ? `${t.slice(0, n)}...` : t;
 };

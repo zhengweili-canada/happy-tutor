@@ -3,17 +3,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ageBandFor, MAX_AGE, MIN_AGE, TUTOR_STYLES, type TutorStyle } from "@/lib/persona";
+import { ageBandFor, MAX_AGE, MIN_AGE, TUTOR_STYLES, type Gender, type TutorStyle } from "@/lib/persona";
+import { GenderPicker } from "./GenderPicker";
 import { Sun } from "./Logo";
 import { ThemeControls } from "./ThemeControls";
 
-/** `canSignUp` false hides the link to the sign-up page. */
-export function AuthForm({ mode, canSignUp = true }: { mode: "login" | "signup"; canSignUp?: boolean }) {
+/** `canSignUp` false hides the link to the sign-up page. `forParents` shows the link to the parent page. */
+export function AuthForm({ mode, canSignUp = true, forParents = false }: {
+  mode: "login" | "signup";
+  canSignUp?: boolean;
+  forParents?: boolean;
+}) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [age, setAge] = useState(9);
+  const [gender, setGender] = useState<Gender>();
   const [style, setStyle] = useState<TutorStyle>("balanced");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,7 +33,7 @@ export function AuthForm({ mode, canSignUp = true }: { mode: "login" | "signup";
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          mode === "signup" ? { email, password, displayName, age, style } : { email, password },
+          mode === "signup" ? { email, password, displayName, age, gender, style } : { email, password },
         ),
       });
       const data = await res.json();
@@ -117,6 +123,7 @@ export function AuthForm({ mode, canSignUp = true }: { mode: "login" | "signup";
                   className="mt-2 w-full accent-sun-500"
                 />
               </label>
+              <GenderPicker value={gender} onChange={setGender} required />
               <fieldset>
                 <legend className="text-sm font-semibold">How should Happy talk?</legend>
                 <div className="mt-2 grid grid-cols-3 gap-2">
@@ -167,6 +174,13 @@ export function AuthForm({ mode, canSignUp = true }: { mode: "login" | "signup";
             </>
           )}
         </p>
+        {forParents && (
+          <p className="mt-3 text-center text-sm">
+            <Link href="/parent" className="text-ink-soft underline">
+              For parents
+            </Link>
+          </p>
+        )}
       </form>
     </main>
   );

@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ageBandFor, MAX_AGE, MIN_AGE, TUTOR_STYLES, type TutorStyle } from "@/lib/persona";
+import { ageBandFor, MAX_AGE, MIN_AGE, TUTOR_STYLES, type Gender, type TutorStyle } from "@/lib/persona";
 import { api, jsonInit } from "./api";
 import type { ClientUser } from "./ChatApp";
 import { Dialog } from "./Dialog";
+import { GenderPicker } from "./GenderPicker";
 
 interface Memory {
   text: string;
@@ -13,11 +14,14 @@ interface Memory {
 
 export function SettingsDialog(props: {
   user: ClientUser;
+  /** A parent can see learning summaries, which children should know. */
+  parentPage: boolean;
   onClose: () => void;
   onSaved: (u: ClientUser) => void;
 }) {
   const [displayName, setDisplayName] = useState(props.user.displayName);
   const [age, setAge] = useState(props.user.age);
+  const [gender, setGender] = useState<Gender | undefined>(props.user.gender);
   const [style, setStyle] = useState<TutorStyle>(props.user.style);
   // null while loading; `saved` is what the server has, to send only real changes.
   const [memory, setMemory] = useState<Memory | null>(null);
@@ -44,7 +48,7 @@ export function SettingsDialog(props: {
     setBusy(true);
     setError(null);
     try {
-      const { user } = await api<{ user: ClientUser }>("/api/me", jsonInit("PATCH", { displayName, age, style }));
+      const { user } = await api<{ user: ClientUser }>("/api/me", jsonInit("PATCH", { displayName, age, gender, style }));
       if (memory && saved && (memory.text !== saved.text || memory.enabled !== saved.enabled)) {
         await api("/api/memory", jsonInit("PATCH", memory));
       }
@@ -87,6 +91,8 @@ export function SettingsDialog(props: {
             <div className="text-ink-soft">{band.voice.split("\n")[1]?.replace(/^- /, "")}</div>
           </div>
         </label>
+
+        <GenderPicker value={gender} onChange={setGender} />
 
         <fieldset>
           <legend className="text-sm font-semibold">Tutor style</legend>
@@ -153,6 +159,12 @@ export function SettingsDialog(props: {
             </p>
           )}
         </section>
+
+        {props.parentPage && (
+          <p className="rounded-xl bg-sun-50 px-4 py-2.5 text-sm">
+            Your grown-up can see a short summary of what you practise in each chat: what went well and what was tricky.
+          </p>
+        )}
 
         <p className="text-xs text-ink-soft">Changes apply from your next message, including in chats you already have open.</p>
         {error && <p className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}

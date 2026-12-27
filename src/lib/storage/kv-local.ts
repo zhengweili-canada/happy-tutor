@@ -81,6 +81,10 @@ export function createLocalKV(): KV {
       if (opts.limit) items = items.slice(0, opts.limit);
       return items.map((i) => clone(i) as T);
     },
+    async listBySk<T extends Item>(sk: string) {
+      const items = [...data.values()].map((p) => p.get(sk)).filter((i) => i !== undefined);
+      return items.map((i) => clone(i) as T);
+    },
     async delete(pk, sk) {
       data.get(pk)?.delete(sk);
       flush();

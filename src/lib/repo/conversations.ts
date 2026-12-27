@@ -2,12 +2,13 @@ import "server-only";
 import { nanoid } from "nanoid";
 import type Anthropic from "@anthropic-ai/sdk";
 import { kv, type Item } from "@/lib/storage/kv";
-import type { TutorStyle } from "@/lib/persona";
+import type { Gender, TutorStyle } from "@/lib/persona";
 
 /** The tutor settings a conversation's system prompt was built from. */
 export interface PersonaSnapshot {
   displayName: string;
   age: number;
+  gender?: Gender;
   style: TutorStyle;
 }
 
@@ -126,6 +127,7 @@ export async function deleteConversation(userId: string, convId: string): Promis
   await db.deleteMany(msgs.map((m) => ({ pk: m.pk, sk: m.sk })));
   const k = convKey(userId, convId);
   await db.delete(k.pk, k.sk);
+  await db.delete(k.pk, `SUMMARY#${convId}`);
 }
 
 export async function listMessages(convId: string): Promise<StoredMessage[]> {

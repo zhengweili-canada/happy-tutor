@@ -2,13 +2,15 @@ import "server-only";
 import { nanoid } from "nanoid";
 import { config } from "@/lib/config";
 import { kv, type Item } from "@/lib/storage/kv";
-import type { TutorStyle } from "@/lib/persona";
+import type { Gender, TutorStyle } from "@/lib/persona";
 
 export interface User {
   id: string;
   email: string;
   displayName: string;
   age: number;
+  /** Missing on accounts made before sign-up asked for it. */
+  gender?: Gender;
   style: TutorStyle;
   createdAt: string;
 }
@@ -25,8 +27,8 @@ const userKey = (id: string) => ({ pk: `USER#${id}`, sk: "PROFILE" });
 const emailKey = (email: string) => ({ pk: `EMAIL#${email.toLowerCase()}`, sk: "EMAIL" });
 
 function toUser(item: UserItem): User {
-  const { id, email, displayName, age, style, createdAt } = item;
-  return { id, email, displayName, age, style, createdAt };
+  const { id, email, displayName, age, gender, style, createdAt } = item;
+  return { id, email, displayName, age, gender, style, createdAt };
 }
 
 export class EmailTakenError extends Error {}
@@ -64,6 +66,7 @@ export async function createUser(input: {
   passwordHash: string;
   displayName: string;
   age: number;
+  gender: Gender;
   style: TutorStyle;
 }): Promise<User> {
   const db = await kv();
@@ -83,6 +86,7 @@ export async function createUser(input: {
     passwordHash: input.passwordHash,
     displayName: input.displayName,
     age: input.age,
+    gender: input.gender,
     style: input.style,
     createdAt: new Date().toISOString(),
   };
@@ -106,9 +110,15 @@ export async function getUser(id: string): Promise<User | null> {
   return item ? toUser(item) : null;
 }
 
+/** Every account, oldest first. Only for the parent page. */
+export async function listUsers(): Promise<User[]> {
+  const items = await (await kv()).listBySk<UserItem>("PROFILE");
+  return items.map(toUser).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
 export async function updateUser(
   id: string,
-  patch: Partial<Pick<User, "displayName" | "age" | "style">>,
+  patch: Partial<Pick<User, "displayName" | "age" | "gender" | "style">>,
 ): Promise<User | null> {
   const db = await kv();
   const item = await db.get<UserItem>(userKey(id).pk, "PROFILE");

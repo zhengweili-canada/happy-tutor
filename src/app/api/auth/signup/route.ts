@@ -4,13 +4,14 @@ import { hashPassword, startSession } from "@/lib/auth";
 import { HttpError, route } from "@/lib/http";
 import { limitSignup } from "@/lib/limits";
 import { createUser, EmailTakenError, SignupClosedError, signupOpen } from "@/lib/repo/users";
-import { MAX_AGE, MIN_AGE } from "@/lib/persona";
+import { GENDER_IDS, MAX_AGE, MIN_AGE } from "@/lib/persona";
 
 const Body = z.object({
   email: z.string().trim().email("Please enter a valid email"),
   password: z.string().min(8, "Password must be at least 8 characters").max(200),
   displayName: z.string().trim().min(1, "Please enter a name").max(40),
   age: z.coerce.number().int().min(MIN_AGE).max(MAX_AGE),
+  gender: z.enum(GENDER_IDS, "Please choose one"),
   style: z.enum(["playful", "balanced", "focused"]).default("balanced"),
 });
 

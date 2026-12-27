@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatEvent, UiConversation, UiDocument, UiMessage } from "@/lib/chat-types";
-import { ageBandFor, type TutorStyle } from "@/lib/persona";
+import { ageBandFor, type Gender, type TutorStyle } from "@/lib/persona";
+import { ActivityContext } from "./activity-frame";
 import { api, streamChat, uploadDocument } from "./api";
 import { Composer, type PendingFile } from "./Composer";
 import { LibraryDialog } from "./LibraryDialog";
@@ -17,6 +18,7 @@ export interface ClientUser {
   email: string;
   displayName: string;
   age: number;
+  gender?: Gender;
   style: TutorStyle;
 }
 
@@ -34,10 +36,12 @@ export function ChatApp({
   user: initialUser,
   initialConversationId,
   voice,
+  parentPage,
 }: {
   user: ClientUser;
   initialConversationId: string | null;
   voice: boolean;
+  parentPage: boolean;
 }) {
   const [user, setUser] = useState(initialUser);
   const [conversations, setConversations] = useState<UiConversation[]>([]);
@@ -146,13 +150,16 @@ export function ChatApp({
   };
 
   // --- sending
-  async function send(text: string) {
+  async function send(text: string, fromActivity = false) {
     if (busy) return;
-    const ready = pending.filter((f) => f.status === "ready" && f.doc);
+    // What a student shows from an activity leaves the message they are typing, and its files, alone.
+    const ready = fromActivity ? [] : pending.filter((f) => f.status === "ready" && f.doc);
     if (!text.trim() && ready.length === 0) return;
     setError(null);
-    setDraft("");
-    setPending((p) => p.filter((f) => f.status === "uploading"));
+    if (!fromActivity) {
+      setDraft("");
+      setPending((p) => p.filter((f) => f.status === "uploading"));
+    }
 
     const optimistic: UiMessage = {
       id: `local-${Date.now()}`,
@@ -209,8 +216,10 @@ export function ChatApp({
         setError(err instanceof Error ? err.message : "Something went wrong.");
         // Put the message back so the student doesn't have to retype it.
         setMessages((m) => m.filter((x) => x.id !== optimistic.id));
-        setDraft(text);
-        setPending((p) => [...ready, ...p]);
+        if (!fromActivity) {
+          setDraft(text);
+          setPending((p) => [...ready, ...p]);
+        }
         // A brand-new chat whose first turn failed was never saved: forget it.
         if (createdNew && convId) {
           const failedId = convId;
@@ -312,13 +321,17 @@ export function ChatApp({
           ) : (
             <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
               {loadingChat && <p className="text-center text-ink-soft">Opening your chat...</p>}
-              {messages.map((m) => (
-                <MessageBubble key={m.id} message={m} />
+              {messages.map((m, i) => (
+                <ActivityContext key={m.id} value={i === messages.length - 1 && !busy ? { tell: (text) => send(text, true) } : {}}>
+                  <MessageBubble message={m} />
+                </ActivityContext>
               ))}
               {busy && (
                 <AssistantRow>
                   {streamText ? (
-                    <Markdown text={streamText} />
+                    <ActivityContext value={{ wait: true }}>
+                      <Markdown text={streamText} />
+                    </ActivityContext>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-ink-soft">
                       Happy is thinking
@@ -374,6 +387,7 @@ export function ChatApp({
       )}
       {showSettings && (
         <SettingsDialog
+          parentPage={parentPage}
           user={user}
           onClose={() => setShowSettings(false)}
           onSaved={(u) => {

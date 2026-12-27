@@ -12,6 +12,12 @@ import { toConverseBlock, toConverseMessages } from "./converse-format";
 let client: BedrockRuntimeClient | null = null;
 const runtime = () => (client ??= new BedrockRuntimeClient({ region: config().AWS_REGION }));
 
+/** Reasoning before answering, which only Nova 2 models have. */
+const reasoningFields = (model: string, effort?: "low" | "medium") =>
+  effort && /nova-2-/.test(model)
+    ? { additionalModelRequestFields: { reasoningConfig: { type: "enabled", maxReasoningEffort: effort } } }
+    : {};
+
 /** Stop reasons that mean the model (or a filter) declined to answer. */
 const DECLINED = new Set(["guardrail_intervened", "content_filtered"]);
 
@@ -33,9 +39,7 @@ export async function* streamNova(opts: {
       system: [{ text: opts.system }],
       messages: toConverseMessages(opts.messages),
       inferenceConfig: { maxTokens: opts.maxTokens },
-      ...(opts.reasoning && /nova-2-/.test(opts.model)
-        ? { additionalModelRequestFields: { reasoningConfig: { type: "enabled", maxReasoningEffort: opts.reasoning } } }
-        : {}),
+      ...reasoningFields(opts.model, opts.reasoning),
     }),
   );
   let text = "";
@@ -52,12 +56,18 @@ export async function* streamNova(opts: {
 }
 
 /** One non-streaming text request. */
-export async function askNova(model: string, prompt: string, maxTokens: number): Promise<string> {
+export async function askNova(
+  model: string,
+  prompt: string,
+  maxTokens: number,
+  reasoning?: "low" | "medium",
+): Promise<string> {
   const out = await runtime().send(
     new ConverseCommand({
       modelId: model,
       messages: [{ role: "user", content: [{ text: prompt }] }],
       inferenceConfig: { maxTokens },
+      ...reasoningFields(model, reasoning),
     }),
   );
   return (out.output?.message?.content ?? []).map((b) => b.text ?? "").join("");

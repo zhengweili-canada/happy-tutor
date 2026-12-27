@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { parseActivity } from "@/lib/activities";
+import { parseBars } from "@/lib/bars";
 import { ageBandFor } from "@/lib/persona";
 import { buildSystemPrompt, buildUserTurn, citedNumbers } from "./prompt";
 
@@ -27,6 +29,35 @@ describe("buildSystemPrompt", () => {
     expect(teen).toContain("older teenager");
     expect(teen).toContain("FOCUSED");
     expect(teen).not.toContain("very young child");
+  });
+
+  it("uses the student's gender for wording only, and stays neutral when it isn't known", () => {
+    const p = { displayName: "Sam", age: 9, style: "balanced" as const };
+    expect(buildSystemPrompt({ ...p, gender: "girl" })).toContain("Gender: girl (she/her)");
+    expect(buildSystemPrompt({ ...p, gender: "boy" })).toContain("Gender: boy (he/him)");
+    expect(buildSystemPrompt({ ...p, gender: "girl" })).toContain("never let it change the topics");
+    // "Prefer not to say", and accounts made before sign-up asked.
+    expect(buildSystemPrompt({ ...p, gender: "unspecified" })).toContain("Gender: not shared");
+    expect(buildSystemPrompt(p)).toBe(buildSystemPrompt({ ...p, gender: "unspecified" }));
+  });
+
+  it("teaches word problems with units and bars up to age 12, and leaves algebra to older students", () => {
+    const at = (age: number) => buildSystemPrompt({ displayName: "Sam", age, style: "balanced" });
+    expect(at(9)).toContain("units and bars, not algebra");
+    expect(at(12)).toContain("units and bars, not algebra");
+    expect(at(13)).not.toContain("units and bars, not algebra");
+    // The blocks it is told to write must be ones the app can draw.
+    const blocks = [...at(9).matchAll(/```bars\n([\s\S]*?)```/g)].map((m) => parseBars(m[1]));
+    expect(blocks).toHaveLength(3);
+    for (const b of blocks) expect(b).toMatchObject([{ notes: [] }]);
+  });
+
+  it("shows only activities the app can draw", () => {
+    for (const age of [9, 16]) {
+      const text = buildSystemPrompt({ displayName: "Sam", age, style: "balanced" });
+      const kinds = [...text.matchAll(/```try\n([\s\S]*?)```/g)].map((m) => parseActivity(m[1])?.kind);
+      expect(kinds).toEqual(["fractions", "number line", "ratio", "percent"]);
+    }
   });
 
   it("is deterministic, so it can be cached", () => {

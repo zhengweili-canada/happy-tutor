@@ -3,13 +3,14 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { route } from "@/lib/http";
 import { updateUser } from "@/lib/repo/users";
-import { MAX_AGE, MIN_AGE } from "@/lib/persona";
+import { GENDER_IDS, MAX_AGE, MIN_AGE } from "@/lib/persona";
 
 export const GET = route(async () => NextResponse.json({ user: await requireUser() }));
 
 const Patch = z.object({
   displayName: z.string().trim().min(1).max(40).optional(),
   age: z.coerce.number().int().min(MIN_AGE).max(MAX_AGE).optional(),
+  gender: z.enum(GENDER_IDS).optional(),
   style: z.enum(["playful", "balanced", "focused"]).optional(),
 });
 

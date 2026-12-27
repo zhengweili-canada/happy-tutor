@@ -27,13 +27,15 @@ import { adaptMessagesForModel, isNovaModel, usesInvokeModel } from "./models";
 import { streamNova } from "@/lib/llm/nova";
 import { chatModelFor } from "./routing";
 import { CARE_REPLY, soundsLikeTrouble } from "./care";
-import { hintReminder } from "./hints";
+import { hintReminder, hintStage } from "./hints";
 import { memoryForNewChat } from "./memory";
 import { getMemory } from "@/lib/repo/memory";
 
 const MAX_TOKENS = 32000;
 /** Covers Nova's short reasoning plus a tutoring-length answer. */
 const NOVA_MAX_TOKENS = 4096;
+// Longer reasoning counts towards the limit too, and a reply that runs out while reasoning is blank.
+const NOVA_MAX_TOKENS_WORKED = 12000;
 const MAX_HISTORY_MESSAGES = 200;
 
 export const REFUSAL_REPLY =
@@ -56,7 +58,7 @@ export function toUiConversation(c: Conversation): UiConversation {
 }
 
 const samePersona = (a: PersonaSnapshot, b: PersonaSnapshot) =>
-  a.age === b.age && a.style === b.style && a.displayName === b.displayName;
+  a.age === b.age && a.gender === b.gender && a.style === b.style && a.displayName === b.displayName;
 
 function titleFrom(text: string, attachments: Attachment[]): string {
   const t = text.replace(/\s+/g, " ").trim();
@@ -164,14 +166,17 @@ async function* streamNovaReply(
   system: string,
   messages: Anthropic.MessageParam[],
 ): AsyncGenerator<ChatEvent, ModelResult> {
+  // A worked example or solution has to be right all the way through, so think longer about those.
+  const stage = hintStage(messages);
+  const worked = stage === "example" || stage === "solve";
   const stream = streamNova({
     model,
     system,
     // Consecutive user turns are merged, so this lands right after the student's message.
     messages: [...adaptMessagesForModel(messages, model), { role: "user", content: hintReminder(messages) }],
-    maxTokens: NOVA_MAX_TOKENS,
+    maxTokens: worked ? NOVA_MAX_TOKENS_WORKED : NOVA_MAX_TOKENS,
     // Without reasoning Nova misjudges students' answers and sometimes gives hints with wrong maths.
-    reasoning: "low",
+    reasoning: worked ? "medium" : "low",
   });
   let next = await stream.next();
   while (!next.done) {
@@ -223,7 +228,12 @@ export async function* runTurn(input: {
   attachmentIds: string[];
 }): AsyncGenerator<ChatEvent> {
   const { user } = input;
-  const persona: PersonaSnapshot = { displayName: user.displayName, age: user.age, style: user.style };
+  const persona: PersonaSnapshot = {
+    displayName: user.displayName,
+    age: user.age,
+    gender: user.gender,
+    style: user.style,
+  };
 
   // --- Attachments must be the student's own, finished documents.
   const docs: DocumentMeta[] = [];

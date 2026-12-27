@@ -7,6 +7,7 @@ import {
   GetCommand,
   PutCommand,
   QueryCommand,
+  ScanCommand,
   UpdateCommand,
   type QueryCommandInput,
 } from "@aws-sdk/lib-dynamodb";
@@ -80,6 +81,23 @@ export function createDynamoKV(): KV {
         items.push(...((out.Items ?? []) as T[]));
         ExclusiveStartKey = out.LastEvaluatedKey;
       } while (ExclusiveStartKey && (!opts.limit || items.length < opts.limit));
+      return items;
+    },
+    async listBySk<T extends Item>(sk: string) {
+      const items: T[] = [];
+      let ExclusiveStartKey: Record<string, unknown> | undefined;
+      do {
+        const out = await doc.send(
+          new ScanCommand({
+            TableName,
+            FilterExpression: "sk = :sk",
+            ExpressionAttributeValues: { ":sk": sk },
+            ExclusiveStartKey,
+          }),
+        );
+        items.push(...((out.Items ?? []) as T[]));
+        ExclusiveStartKey = out.LastEvaluatedKey;
+      } while (ExclusiveStartKey);
       return items;
     },
     async delete(pk, sk) {

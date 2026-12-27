@@ -20,6 +20,12 @@ describe("hintStage", () => {
     expect(hintStage(chat("What is 23 x 4?", "idk", "still stuck", "is it 92?"))).toBe("follow-up");
   });
 
+  it("doesn't start over because the student played with an activity", () => {
+    const moved = "🧩 I moved the dot on the number line from 2 to 5.";
+    expect(hintStage(chat("What is 2 + 3?", "idk", moved))).toBe("follow-up");
+    expect(hintStage(chat("What is 2 + 3?", "idk", moved, "still stuck"))).toBe("example");
+  });
+
   it("doesn't reward just asking for the answer", () => {
     expect(hintStage(chat("23 x 4?", "just tell me", "just tell me", "just tell me"))).toBe("follow-up");
   });

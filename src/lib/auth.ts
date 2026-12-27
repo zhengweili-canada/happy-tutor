@@ -8,11 +8,17 @@ import { getUser, type User } from "@/lib/repo/users";
 const COOKIE = "ht_session";
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
 
-const secret = () => new TextEncoder().encode(config().SESSION_SECRET);
+export const sessionKey = () => new TextEncoder().encode(config().SESSION_SECRET);
 
 export const hashPassword = (password: string) => bcrypt.hash(password, 12);
 export const verifyPassword = (password: string, hash: string) =>
   bcrypt.compare(password, hash);
+
+/** Login cookies need https, except for plain-http use at home. */
+export function cookieSecure(): boolean {
+  const { COOKIE_SECURE, NODE_ENV } = config();
+  return COOKIE_SECURE ? COOKIE_SECURE === "true" : NODE_ENV === "production";
+}
 
 /** Issues the session cookie for a freshly authenticated user. */
 export async function startSession(userId: string): Promise<void> {
@@ -21,13 +27,12 @@ export async function startSession(userId: string): Promise<void> {
     .setSubject(userId)
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE_SECONDS}s`)
-    .sign(secret());
-  const { COOKIE_SECURE, NODE_ENV } = config();
+    .sign(sessionKey());
   const jar = await cookies();
   jar.set(COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: COOKIE_SECURE ? COOKIE_SECURE === "true" : NODE_ENV === "production",
+    secure: cookieSecure(),
     path: "/",
     maxAge: MAX_AGE_SECONDS,
   });
@@ -42,7 +47,7 @@ export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret(), { algorithms: ["HS256"] });
+    const { payload } = await jwtVerify(token, sessionKey(), { algorithms: ["HS256"] });
     return payload.sub ? await getUser(payload.sub) : null;
   } catch {
     return null;

@@ -11,4 +11,17 @@ describe("normalizeMath", () => {
     const text = "Plants (green) use light [1]. $x$";
     expect(normalizeMath(text)).toBe(text);
   });
+
+  it("keeps prices from being read as formulas", () => {
+    expect(normalizeMath("went up by **$6**. How many units does that $6 make?")).toBe(
+      "went up by **\\$6**. How many units does that \\$6 make?",
+    );
+    expect(normalizeMath("$18 ÷ 4 = **$4.50**, so $x = 4.5$.")).toBe("\\$18 ÷ 4 = **\\$4.50**, so $x = 4.5$.");
+    expect(normalizeMath("between $3/$4 (or $5)")).toBe("between \\$3/\\$4 (or \\$5)");
+  });
+
+  it("leaves formulas with numbers, code and escaped prices alone", () => {
+    for (const text of ["$41 - 9 = 32$ years", "$$\n5 \\times \\$12\n$$", "```bars\nAnn: 2, + $6\nBob: 4, + $6\n```", "\\$5 and \\$6", "`$5` or `$6`"])
+      expect(normalizeMath(text)).toBe(text);
+  });
 });

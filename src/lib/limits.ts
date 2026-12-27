@@ -73,6 +73,21 @@ export async function limitSignup(req: Request): Promise<void> {
   });
 }
 
+/** Guessing the password of the parent page, which children in the house may try. */
+export async function limitParentLogin(req: Request): Promise<void> {
+  const message = "Too many tries. Please wait 15 minutes and try again.";
+  await useOnce({ name: "parent-ip", who: addressOf(req), max: 10, windowSec: 15 * MINUTE, message });
+  await useOnce({ name: "parent-all", who: "parent", max: 40, windowSec: 15 * MINUTE, message });
+}
+
+/** Each summary is one small AI call. */
+export async function limitSummaries(): Promise<void> {
+  await useOnce({
+    name: "summary-day", who: "parent", max: 300, windowSec: DAY,
+    message: "That's all the summaries for today. The rest can be written tomorrow.",
+  });
+}
+
 /**
  * Slows down password guessing: tightly for one address trying one account, and
  * more loosely per address (a whole class may share one) and per account

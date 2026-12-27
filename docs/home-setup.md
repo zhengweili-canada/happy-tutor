@@ -16,6 +16,12 @@ npm run home:filter
 
 The second command creates the child-safety filter (an Amazon Bedrock Guardrail) in your AWS account and saves its ID in `.data-home`. The app won't start in home mode without it.
 
+```bash
+npm run home:parent
+```
+
+The third command sets the password of the [parent page](#the-parent-page). Choose one the children don't know. Run it again to change it, then restart the app.
+
 ## Start
 
 ```bash
@@ -30,10 +36,20 @@ It takes a moment to build, then prints two addresses: one for this computer and
 
 ## First time for each child
 
-1. Open the address and choose **Sign up**. Make one account per child with their real age, because the age sets how Happy talks.
+1. Open the address and choose **Sign up**. Make one account per child with their real age, because the age sets how Happy talks. The name and gender let Happy speak to them with the right words; choose "Prefer not to say" if you'd rather not share it. All of this can be changed later in Settings.
 2. The email is only a login name; nothing is sent to it. Write the passwords down, because there is no "forgot password" yet.
 3. Sign-up closes for good after **3 accounts**, so make all of them straight away. After that, the sign-up buttons disappear and nobody else can register. For more places, start with, for example, `MAX_ACCOUNTS=4 npm run home`, and use the same command until the new account is made.
 4. Sit with them for the first few sessions.
+
+## The parent page
+
+Open `/parent` after the address, for example `http://localhost:3100/parent`, or choose **For parents** on the login page. It has its own password, so it doesn't use up one of the accounts and a child's login can't open it. It locks after an hour, or when you press **Lock**.
+
+- For each child it shows what needs practice, what is getting better and what is going well, judged on the latest 4 chats about each topic. Below that is a summary of each chat, with the child's own words, the help they needed and something to practise next.
+- Opening the page reads new chats, about 0.2 cents each. A child's 20 newest are read at once; a button reads the older ones.
+- **It can be wrong.** It is written by the same AI as Happy. Treat it as a hint about where to look, and check the child's own words.
+- **Worries are left out.** If a child tells Happy that something is wrong at home or school, the page doesn't show it or warn you. Happy tells them to talk to a grown-up they trust.
+- **Tell your children about it.** Settings says that their grown-up can see these summaries, and Happy says so if they ask. If a child deletes a chat, its summary goes too.
 
 ## Speaking instead of typing
 
@@ -42,7 +58,7 @@ It takes a moment to build, then prints two addresses: one for this computer and
 
 ## Good to know
 
-- **Safety.** The filter checks every message a child types. It doesn't check Happy's replies or uploaded files. If it blocks a message that sounds like someone is hurting the child, Happy answers with a caring note to tell a trusted grown-up. Nobody is notified, so please look in on their chats.
+- **Safety.** The filter checks every message a child types. It doesn't check Happy's replies or uploaded files. If it blocks a message that sounds like someone is hurting the child, Happy answers with a caring note to tell a trusted grown-up. Nobody is notified, and the parent page doesn't show it either, so please talk with them about how it's going.
 - **Memory.** Happy keeps a short learning note for each child and uses it in new chats. Read, edit, clear or switch it off under Settings, "What Happy remembers", in that child's account. It is told to leave out personal details, but glance at it now and then.
 - **Mistakes.** Happy sometimes gets things wrong, including telling a child a right answer needs another look.
 - **Privacy.** Accounts, chats and files are saved in `.data-home` on your computer. Messages, and the parts of documents needed to answer them, are sent to Amazon Bedrock. Recordings from the microphone button are sent to Amazon Transcribe and aren't saved by the app. AWS may keep Transcribe audio to improve its service unless you [opt out with an AWS Organizations policy](https://docs.aws.amazon.com/transcribe/latest/dg/opt-out.html), so set that up before the children use the button. To switch the button off, start with `SPEECH_PROVIDER=off npm run home`.

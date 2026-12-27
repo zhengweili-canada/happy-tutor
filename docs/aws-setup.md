@@ -305,11 +305,12 @@ These matter for a product used by children. The stack does not do them for you.
 
 1. **Custom domain.** Request an ACM certificate in us-east-1 and add it and the domain to the CloudFront `Distribution` in the stack (`domainNames`, `certificate`). Point DNS at CloudFront.
 2. **Children's privacy law.** COPPA (US), GDPR-K / UK Children's Code and similar laws require verifiable parental consent for under-13s, a privacy notice, and data deletion on request. Add parent accounts and consent before opening sign-up to children. Get legal advice.
-3. **Abuse protection.** The app already limits messages and uploads per student, sign-ups per network address, and login tries, and the load balancer only accepts traffic from CloudFront. For more, attach AWS WAF to CloudFront with a rate-based rule on `/api/auth/*` (slows password guessing) and the AWS managed common rule set.
-4. **Budgets and alerts.** In **Billing**, open **Budgets** and create a monthly cost budget with an email alert. Bedrock usage grows with traffic.
-5. **Auditing.** Make sure CloudTrail is on for the account.
-6. **Guardrail tuning.** Review the filters on `happy-tutor-kids` and add denied topics if needed. It currently checks student messages only; replies are guided by the system prompt.
-7. **Secrets.** To log everyone out (for example after a leak), rotate the `SessionSecret` in Secrets Manager, then redeploy or restart the ECS service.
+3. **Who can sign up.** Sign-up is open to anyone who finds the address. For family use only, add `MAX_ACCOUNTS` (for example `"3"`) to the container environment in `infra/lib/happy-tutor-stack.ts` before the first deploy, then make the accounts straight away: whoever signs up first gets the places.
+4. **Abuse protection.** The app already limits messages and uploads per student, sign-ups per network address, and login tries, and the load balancer only accepts traffic from CloudFront. For more, attach AWS WAF to CloudFront with a rate-based rule on `/api/auth/*` (slows password guessing) and the AWS managed common rule set.
+5. **Budgets and alerts.** In **Billing**, open **Budgets** and create a monthly cost budget with an email alert. Bedrock usage grows with traffic.
+6. **Auditing.** Make sure CloudTrail is on for the account.
+7. **Guardrail tuning.** Review the filters on `happy-tutor-kids` and add denied topics if needed. It currently checks student messages only; replies are guided by the system prompt.
+8. **Secrets.** To log everyone out (for example after a leak), rotate the `SessionSecret` in Secrets Manager, then redeploy or restart the ECS service.
 
 ## Tearing it down
 

@@ -41,6 +41,8 @@ const schema = z.object({
   DAILY_VOICE_LIMIT: z.coerce.number().int().min(1).default(100),
   DAILY_UPLOAD_LIMIT: z.coerce.number().int().min(1).default(20),
   SIGNUPS_PER_HOUR: z.coerce.number().int().min(1).default(20),
+  // Sign-up closes for good once this many accounts exist. 0 = no limit. `npm run home` sets 3.
+  MAX_ACCOUNTS: z.coerce.number().int().min(0).max(100).default(0),
   // How many proxies we run in front of the app (CloudFront + load balancer = 2).
   TRUSTED_PROXIES: z.coerce.number().int().min(0).max(5).default(0),
 

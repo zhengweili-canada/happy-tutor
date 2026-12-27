@@ -1,5 +1,6 @@
 import "server-only";
 import { nanoid } from "nanoid";
+import { config } from "@/lib/config";
 import { kv, type Item } from "@/lib/storage/kv";
 import type { TutorStyle } from "@/lib/persona";
 
@@ -29,6 +30,34 @@ function toUser(item: UserItem): User {
 }
 
 export class EmailTakenError extends Error {}
+export class SignupClosedError extends Error {
+  constructor() {
+    super("New accounts are closed here. If you have an account, please log in.");
+  }
+}
+
+// With MAX_ACCOUNTS set, every account holds one numbered place. A place can only be
+// written once, so sign-ups arriving together can't go over the limit. Accounts made
+// while there was no limit hold no place and aren't counted.
+const PLACES = "ACCOUNTS";
+
+/** False once every place is taken. */
+export async function signupOpen(): Promise<boolean> {
+  const max = config().MAX_ACCOUNTS;
+  return !max || (await (await kv()).query(PLACES)).length < max;
+}
+
+/** Takes a free place and returns its key, or null when there is no limit. */
+async function takePlace(userId: string): Promise<{ pk: string; sk: string } | null> {
+  const max = config().MAX_ACCOUNTS;
+  if (!max) return null;
+  const db = await kv();
+  for (let n = 1; n <= max; n++) {
+    const key = { pk: PLACES, sk: `PLACE#${n}` };
+    if (await db.putIfAbsent({ ...key, userId })) return key;
+  }
+  throw new SignupClosedError();
+}
 
 export async function createUser(input: {
   email: string;
@@ -40,9 +69,13 @@ export async function createUser(input: {
   const db = await kv();
   const id = nanoid(16);
   const email = input.email.toLowerCase();
-  // Reserve the email first so two sign-ups can't race to the same address.
+  const place = await takePlace(id);
+  // Reserve the email before saving so two sign-ups can't race to the same address.
   const reserved = await db.putIfAbsent({ ...emailKey(email), userId: id });
-  if (!reserved) throw new EmailTakenError("That email is already registered.");
+  if (!reserved) {
+    if (place) await db.delete(place.pk, place.sk);
+    throw new EmailTakenError("That email is already registered.");
+  }
   const item: UserItem = {
     ...userKey(id),
     id,

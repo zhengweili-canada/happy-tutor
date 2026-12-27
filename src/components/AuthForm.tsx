@@ -7,7 +7,8 @@ import { ageBandFor, MAX_AGE, MIN_AGE, TUTOR_STYLES, type TutorStyle } from "@/l
 import { Sun } from "./Logo";
 import { ThemeControls } from "./ThemeControls";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+/** `canSignUp` false hides the link to the sign-up page. */
+export function AuthForm({ mode, canSignUp = true }: { mode: "login" | "signup"; canSignUp?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -149,12 +150,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
         <p className="mt-4 text-center text-sm text-ink-soft">
           {mode === "login" ? (
-            <>
-              New here?{" "}
-              <Link href="/signup" className="font-semibold text-sun-700 underline">
-                Create an account
-              </Link>
-            </>
+            canSignUp && (
+              <>
+                New here?{" "}
+                <Link href="/signup" className="font-semibold text-sun-700 underline">
+                  Create an account
+                </Link>
+              </>
+            )
           ) : (
             <>
               Already have an account?{" "}

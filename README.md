@@ -8,7 +8,7 @@ Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3*
 
 ## Features
 
-- **Accounts.** Email and password sign-up and login (bcrypt hashes, signed httpOnly session cookie).
+- **Accounts.** Email and password sign-up and login (bcrypt hashes, signed httpOnly session cookie). Sign-up can close by itself after a set number of accounts, for one family or a small group.
 - **Chat.** Streaming replies, chat history in the sidebar, Markdown and LaTeX math, stop button, mobile layout.
 - **Uploads in the chat.** 📎 button, drag and drop or paste. Supports PDF, DOCX, TXT/MD/CSV and images (PNG/JPG/GIF/WebP).
   - Photos and scanned PDFs are transcribed with Claude's vision, so a phone photo of a worksheet becomes searchable text.
@@ -102,6 +102,7 @@ Browser ──HTTPS──▶ CloudFront ──▶ ALB ──▶ ECS Fargate: Nex
 |---|---|---|
 | `USER#<id>` | `PROFILE` | profile, password hash, age, style |
 | `EMAIL#<email>` | `EMAIL` | email → user id (enforces uniqueness) |
+| `ACCOUNTS` | `PLACE#<n>` | place held by an account, only with `MAX_ACCOUNTS` |
 | `USER#<id>` | `CONV#<id>` | chat title, frozen persona |
 | `CONV#<id>` | `MSG#<seq>` | message: display text and exact API content |
 | `USER#<id>` | `DOC#<id>` | document metadata and S3 key |
@@ -145,6 +146,7 @@ See [`env.example`](env.example) for every setting. The main ones:
 | `DAILY_UPLOAD_LIMIT` | `20` | Uploads per student per day |
 | `DAILY_VOICE_LIMIT` | `100` | Recordings (up to a minute each) per student per day |
 | `SIGNUPS_PER_HOUR` | `20` | New accounts per network address per hour. Raise it if a whole class signs up from one school network |
+| `MAX_ACCOUNTS` | `0` (no limit) | Sign-up closes once this many accounts exist. Accounts made while there was no limit aren't counted. `npm run home` uses `3` |
 | `TRUSTED_PROXIES` | `0` | Proxies in front of the app, used to find the visitor's real address. The CDK stack sets `2` (CloudFront + load balancer) |
 | `TUTOR_EFFORT` | `medium` | Claude effort: `low` is cheaper and faster, `high` is better for hard math |
 | `EMBEDDINGS_PROVIDER` | `local` | `bedrock` (Titan V2) or `local` |

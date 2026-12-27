@@ -9,6 +9,7 @@ import { config } from "@/lib/config";
  * Key layout (see README "Data model"):
  *   USER#<userId>      PROFILE              user profile
  *   EMAIL#<email>      EMAIL                email -> userId (uniqueness)
+ *   ACCOUNTS           PLACE#<n>            place held by an account (only with MAX_ACCOUNTS)
  *   USER#<userId>      CONV#<convId>        conversation summary
  *   CONV#<convId>      MSG#<seq>            chat message
  *   USER#<userId>      DOC#<docId>          document metadata

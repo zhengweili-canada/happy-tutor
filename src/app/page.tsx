@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/auth";
+import { signupOpen } from "@/lib/repo/users";
 import { Sun, Wordmark } from "@/components/Logo";
 import { ThemeControls } from "@/components/ThemeControls";
 
 export default async function Home() {
   if (await currentUser()) redirect("/chat");
+  const canSignUp = await signupOpen();
   return (
     <main className="min-h-full flex flex-col">
       <header data-scene-top className="px-6 py-5 max-w-6xl mx-auto w-full md:flex md:items-center">
@@ -16,12 +18,14 @@ export default async function Home() {
             <Link href="/login" className="px-4 py-2 rounded-full font-semibold hover:bg-sun-100">
               Log in
             </Link>
-            <Link
-              href="/signup"
-              className="px-4 py-2 rounded-full font-semibold bg-ink text-on-ink hover:bg-ink-hover"
-            >
-              Sign up
-            </Link>
+            {canSignUp && (
+              <Link
+                href="/signup"
+                className="px-4 py-2 rounded-full font-semibold bg-ink text-on-ink hover:bg-ink-hover"
+              >
+                Sign up
+              </Link>
+            )}
           </nav>
         </div>
         <ThemeControls className="mt-3 justify-end md:mt-0 md:mr-3 md:ml-auto" />
@@ -38,14 +42,16 @@ export default async function Home() {
         </p>
         <div className="mt-8 flex gap-3">
           <Link
-            href="/signup"
+            href={canSignUp ? "/signup" : "/login"}
             className="px-6 py-3 rounded-full text-lg font-bold bg-sun-400 text-on-sun hover:bg-sun-300 shadow-sm"
           >
             Start learning
           </Link>
-          <Link href="/login" className="px-6 py-3 rounded-full text-lg font-semibold border border-ink/15 hover:bg-card">
-            I have an account
-          </Link>
+          {canSignUp && (
+            <Link href="/login" className="px-6 py-3 rounded-full text-lg font-semibold border border-ink/15 hover:bg-card">
+              I have an account
+            </Link>
+          )}
         </div>
 
         <div data-scene-text className="mt-16 grid sm:grid-cols-3 gap-4 max-w-4xl w-full text-left">

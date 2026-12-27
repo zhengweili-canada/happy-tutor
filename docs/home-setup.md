@@ -31,8 +31,9 @@ It takes a moment to build, then prints two addresses: one for this computer and
 ## First time for each child
 
 1. Open the address and choose **Sign up**. Make one account per child with their real age, because the age sets how Happy talks.
-2. The email is only a login name; nothing is sent to it.
-3. Sit with them for the first few sessions.
+2. The email is only a login name; nothing is sent to it. Write the passwords down, because there is no "forgot password" yet.
+3. Sign-up closes for good after **3 accounts**, so make all of them straight away. After that, the sign-up buttons disappear and nobody else can register. For more places, start with, for example, `MAX_ACCOUNTS=4 npm run home`, and use the same command until the new account is made.
+4. Sit with them for the first few sessions.
 
 ## Speaking instead of typing
 

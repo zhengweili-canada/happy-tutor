@@ -92,6 +92,7 @@ async function start() {
     BEDROCK_GUARDRAIL_ID: filter.id,
     BEDROCK_GUARDRAIL_VERSION: filter.version,
     TRUSTED_PROXIES: "0",
+    MAX_ACCOUNTS: process.env.MAX_ACCOUNTS || "3", // sign-up closes after this many
   };
   const server = path.join(app, "server.js");
   // On a Mac, caffeinate stops it falling asleep from inactivity while the app runs.

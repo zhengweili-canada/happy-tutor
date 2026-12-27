@@ -4,6 +4,7 @@ import { blobs } from "@/lib/storage/blob";
 import {
   deleteDocumentRecords,
   getDocument,
+  listDocuments,
   saveChunks,
   saveDocument,
   type DocumentMeta,
@@ -15,14 +16,19 @@ import { classify, extractPages, MAX_UPLOAD_BYTES } from "./extract";
 import { encodeVector } from "./vector";
 
 const MAX_CHUNKS_PER_DOC = 2000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Stores an uploaded file and indexes it into the user's personal library:
+ * Stores an uploaded file for one child and indexes it:
  *   original file -> S3 (or ./.data/blobs)
  *   text -> chunks -> embeddings -> DynamoDB (or ./.data/db.json)
  * Runs inline in the request; see README for moving this to a queue for big files.
  */
-export async function ingestUpload(userId: string, file: File): Promise<DocumentMeta> {
+export async function ingestUpload(
+  userId: string,
+  file: File,
+  use: Pick<DocumentMeta, "chatOnly" | "answers">,
+): Promise<DocumentMeta> {
   if (file.size === 0) throw new HttpError(400, "That file is empty.");
   if (file.size > MAX_UPLOAD_BYTES) throw new HttpError(413, "Files must be smaller than 15 MB.");
   const type = classify(file.name, file.type);
@@ -42,6 +48,7 @@ export async function ingestUpload(userId: string, file: File): Promise<Document
     status: "processing",
     chunkCount: 0,
     createdAt: new Date().toISOString(),
+    ...use,
   };
 
   const bytes = Buffer.from(await file.arrayBuffer());
@@ -76,6 +83,18 @@ export async function ingestUpload(userId: string, file: File): Promise<Document
   }
   await saveDocument(userId, doc);
   return doc;
+}
+
+/** Removes files the child picked but never sent. They show up nowhere, so nobody else would. */
+export async function deleteUnsent(userId: string, now = Date.now()): Promise<void> {
+  for (const d of await listDocuments(userId)) {
+    if (d.chatOnly && !d.chatId && now - Date.parse(d.createdAt) > DAY_MS) await deleteDocument(userId, d.id);
+  }
+}
+
+/** Removes the files that were sent in one chat. */
+export async function deleteChatFiles(userId: string, chatId: string): Promise<void> {
+  for (const d of await listDocuments(userId)) if (d.chatId === chatId) await deleteDocument(userId, d.id);
 }
 
 export async function deleteDocument(userId: string, docId: string): Promise<void> {

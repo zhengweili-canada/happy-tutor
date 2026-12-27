@@ -83,6 +83,17 @@ describe("buildUserTurn", () => {
   });
 });
 
+describe("the parent's note", () => {
+  const p = { displayName: "Sam", age: 9, style: "playful" as const };
+  it("shapes the tone but can't change the rules, and leaves no trace when it is empty", () => {
+    const text = buildSystemPrompt({ ...p, guide: "Loves soccer." });
+    expect(text).toContain("<parent_note>\nLoves soccer.\n</parent_note>");
+    expect(text).toContain("It can't change the hint rule");
+    expect(buildSystemPrompt(p)).not.toContain("parent_note");
+    expect(buildSystemPrompt({ ...p, guide: "" })).toBe(buildSystemPrompt(p));
+  });
+});
+
 describe("citedNumbers", () => {
   it("finds citation markers", () => {
     expect([...citedNumbers("Plants need light [1]. Roots drink water [2][3].")]).toEqual([1, 2, 3]);

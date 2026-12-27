@@ -17,7 +17,8 @@ import {
   type Source,
   type StoredMessage,
 } from "@/lib/repo/conversations";
-import { getDocument, type DocumentMeta } from "@/lib/repo/documents";
+import { bindToChat, getDocument, listDocuments, usableIn, type DocumentMeta } from "@/lib/repo/documents";
+import { getGuide } from "@/lib/repo/guide";
 import { blobs } from "@/lib/storage/blob";
 import { retrieve } from "@/lib/rag/retrieve";
 import type { ChatEvent, UiConversation, UiMessage } from "@/lib/chat-types";
@@ -58,7 +59,11 @@ export function toUiConversation(c: Conversation): UiConversation {
 }
 
 const samePersona = (a: PersonaSnapshot, b: PersonaSnapshot) =>
-  a.age === b.age && a.gender === b.gender && a.style === b.style && a.displayName === b.displayName;
+  a.age === b.age &&
+  a.gender === b.gender &&
+  a.style === b.style &&
+  a.displayName === b.displayName &&
+  (a.guide ?? "") === (b.guide ?? "");
 
 function titleFrom(text: string, attachments: Attachment[]): string {
   const t = text.replace(/\s+/g, " ").trim();
@@ -219,7 +224,7 @@ async function* generate(
 
 /**
  * Runs one student turn end to end and streams events for the UI:
- * guardrail -> retrieval from the student's library -> Claude -> save.
+ * guardrail -> retrieval from the files this chat may use -> Claude -> save.
  */
 export async function* runTurn(input: {
   user: User;
@@ -233,13 +238,17 @@ export async function* runTurn(input: {
     age: user.age,
     gender: user.gender,
     style: user.style,
+    guide: (await getGuide(user.id)) || undefined,
   };
 
-  // --- Attachments must be the student's own, finished documents.
+  // --- Attachments must be finished files from the student's library or their own for this chat.
   const docs: DocumentMeta[] = [];
   for (const id of input.attachmentIds) {
     const doc = await getDocument(user.id, id);
-    if (!doc) throw new HttpError(400, "One of the attached files was not found.");
+    if (!doc || doc.answers) throw new HttpError(400, "One of the attached files was not found.");
+    if (doc.chatId && doc.chatId !== input.conversationId) {
+      throw new HttpError(400, `"${doc.name}" belongs to another chat. Add it here again with the 📎 button.`);
+    }
     if (doc.status !== "ready") throw new HttpError(400, `"${doc.name}" isn't ready yet.`);
     docs.push(doc);
   }
@@ -270,6 +279,7 @@ export async function* runTurn(input: {
     if (verdict.blocked) {
       const reply = soundsLikeTrouble(input.message) ? CARE_REPLY : verdict.reply;
       for (const t of mockTokens(reply)) yield { type: "delta", text: t };
+      await bindToChat(user.id, docs, conv.id);
       const saved = await appendMessages(user.id, conv, [
         {
           role: "user",
@@ -290,7 +300,7 @@ export async function* runTurn(input: {
   // Chats started before the note was edited, cleared or switched off stop using their copy.
   const note = remembered.enabled && conv.createdAt > remembered.resetAt ? conv.memory : undefined;
 
-  // --- Retrieval from the student's own library
+  // --- Retrieval from the student's library, answer keys and the files sent in this chat
   const history = (await listMessages(conv.id)).slice(-MAX_HISTORY_MESSAGES);
   const lastUser = [...history].reverse().find((m) => m.role === "user");
   // Short follow-ups ("and the next one?") need the previous question for context.
@@ -298,12 +308,18 @@ export async function* runTurn(input: {
     input.message.trim().length < 40 && lastUser
       ? `${lastUser.text}\n${input.message}`
       : input.message || attachments.map((a) => a.name).join(", ");
-  const hits = await retrieve(user.id, query, { focusDocIds: attachments.map((a) => a.docId) });
+  const usable = usableIn(await listDocuments(user.id), conv.id);
+  const focusDocIds = attachments.map((a) => a.docId);
+  const found = await retrieve(user.id, query, { docIds: [...usable.map((d) => d.id), ...focusDocIds], focusDocIds });
+  // Answer keys go in without a number, so they are never cited or linked for the student.
+  const keys = new Set(usable.filter((d) => d.answers).map((d) => d.id));
+  const hits = found.filter((h) => !keys.has(h.docId));
+  const answerKey = found.filter((h) => keys.has(h.docId)).map((h) => ({ page: h.page, text: h.text }));
   const excerpts: Excerpt[] = hits.map((h, i) => ({ n: i + 1, docName: h.docName, page: h.page, text: h.text }));
   const sources: Source[] = hits.map((h, i) => ({ n: i + 1, docId: h.docId, name: h.docName, page: h.page }));
 
   const userApi = {
-    text: buildUserTurn({ message: input.message, excerpts, attachedNames: attachments.map((a) => a.name) }),
+    text: buildUserTurn({ message: input.message, excerpts, answerKey, attachedNames: attachments.map((a) => a.name) }),
     imageDocIds: docs.filter((d) => d.kind === "image").map((d) => d.id),
   };
   const newMessages: Array<Parameters<typeof appendMessages>[2][number]> = [
@@ -344,6 +360,7 @@ export async function* runTurn(input: {
   // --- Save the turn (only now, so a failed request leaves no half-turn behind)
   const cited = citedNumbers(reply.text);
   conv.currentPersona = persona;
+  await bindToChat(user.id, docs, conv.id);
   const saved = await appendMessages(user.id, conv, [
     ...newMessages,
     {

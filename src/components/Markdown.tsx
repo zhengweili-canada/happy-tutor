@@ -18,12 +18,15 @@ function linkCitations(text: string) {
 }
 
 const SourcesContext = createContext<UiSource[]>([]);
+/** Where a file opens. The parent page has an address of its own for each child's files. */
+export const FileUrlContext = createContext((docId: string) => `/api/documents/${docId}/file`);
 
 function Citation({ n }: { n: number }) {
   const src = useContext(SourcesContext).find((s) => s.n === n);
+  const fileUrl = useContext(FileUrlContext);
   return (
     <a
-      href={src ? `/api/documents/${src.docId}/file` : undefined}
+      href={src ? fileUrl(src.docId) : undefined}
       target="_blank"
       rel="noreferrer"
       title={src ? `${src.name}${src.page ? `, page ${src.page}` : ""}` : "From your library"}

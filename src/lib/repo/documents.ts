@@ -16,6 +16,12 @@ export interface DocumentMeta {
   pages?: number;
   chunkCount: number;
   createdAt: string;
+  /** Added by the child: used only in the chat it was sent in, never in others. Files without this are the child's library, which the parent fills. */
+  chatOnly?: boolean;
+  /** The chat a `chatOnly` file was sent in. Missing until its message is saved. */
+  chatId?: string;
+  /** An answer key from the parent: Happy checks work against it, and the child can't see it. */
+  answers?: boolean;
 }
 
 export interface Chunk {
@@ -46,6 +52,20 @@ export async function listDocuments(userId: string): Promise<DocumentMeta[]> {
   return items
     .map((i) => strip<DocumentMeta>(i))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+/** What the child sees as their library. */
+export async function listLibrary(userId: string): Promise<DocumentMeta[]> {
+  return (await listDocuments(userId)).filter((d) => !d.chatOnly && !d.answers);
+}
+
+/** The files a chat may draw on: the child's library and answer keys, and the files sent in that chat. */
+export const usableIn = (docs: DocumentMeta[], chatId: string) =>
+  docs.filter((d) => d.status === "ready" && (!d.chatOnly || d.chatId === chatId));
+
+/** Ties files the child just sent to their chat, for good. */
+export async function bindToChat(userId: string, docs: DocumentMeta[], chatId: string): Promise<void> {
+  for (const d of docs) if (d.chatOnly && !d.chatId) await saveDocument(userId, { ...d, chatId });
 }
 
 export async function getDocument(userId: string, docId: string): Promise<DocumentMeta | null> {
@@ -89,6 +109,6 @@ export async function listDocChunks(userId: string, docId: string): Promise<Chun
 }
 
 export function toUiDocument(d: DocumentMeta): UiDocument {
-  const { id, name, kind, size, status, error, pages, chunkCount, createdAt } = d;
-  return { id, name, kind, size, status, error, pages, chunkCount, createdAt };
+  const { id, name, kind, size, status, error, pages, chunkCount, createdAt, answers } = d;
+  return { id, name, kind, size, status, error, pages, chunkCount, createdAt, answers };
 }

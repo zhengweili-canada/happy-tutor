@@ -10,6 +10,8 @@ export interface PersonaSnapshot {
   age: number;
   gender?: Gender;
   style: TutorStyle;
+  /** The parent's note on how to teach this child (repo/guide.ts). */
+  guide?: string;
 }
 
 export interface Conversation {
@@ -24,6 +26,8 @@ export interface Conversation {
   /** The learning note as it was when the chat started, frozen for the same reason. */
   memory?: string;
   nextSeq: number;
+  /** Set when the child deleted the chat. Only the parent page still shows it. */
+  hiddenAt?: string;
 }
 
 export interface Attachment {
@@ -86,19 +90,25 @@ function strip<T>(item: Item): T {
   return rest as unknown as T;
 }
 
-export async function listConversations(userId: string): Promise<Conversation[]> {
+/** Newest first. Chats the child deleted are left out unless asked for, which only the parent page does. */
+export async function listConversations(userId: string, opts: { hidden?: boolean } = {}): Promise<Conversation[]> {
   const db = await kv();
   const items = await db.query<ConvItem>(`USER#${userId}`, { prefix: "CONV#" });
   return items
     .map((i) => strip<Conversation>(i))
+    .filter((c) => opts.hidden || !c.hiddenAt)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-export async function getConversation(userId: string, convId: string): Promise<Conversation | null> {
+export async function getConversation(
+  userId: string,
+  convId: string,
+  opts: { hidden?: boolean } = {},
+): Promise<Conversation | null> {
   const db = await kv();
   const k = convKey(userId, convId);
   const item = await db.get<ConvItem>(k.pk, k.sk);
-  return item ? (strip<Conversation>(item)) : null;
+  return item && (opts.hidden || !item.hiddenAt) ? strip<Conversation>(item) : null;
 }
 
 /** A new, not-yet-saved conversation. It is stored with its first finished turn. */

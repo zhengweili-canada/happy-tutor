@@ -45,11 +45,32 @@ It takes a moment to build, then prints two addresses: one for this computer and
 
 Open `/parent` after the address, for example `http://localhost:3100/parent`, or choose **For parents** on the login page. It has its own password, so it doesn't use up one of the accounts and a child's login can't open it. It locks after an hour, or when you press **Lock**.
 
+### Learning
+
 - For each child it shows what needs practice, what is getting better and what is going well, judged on the latest 4 chats about each topic. Below that is a summary of each chat, with the child's own words, the help they needed and something to practise next.
 - Opening the page reads new chats, about 0.2 cents each. A child's 20 newest are read at once; a button reads the older ones.
 - **It can be wrong.** It is written by the same AI as Happy. Treat it as a hint about where to look, and check the child's own words.
-- **Worries are left out.** If a child tells Happy that something is wrong at home or school, the page doesn't show it or warn you. Happy tells them to talk to a grown-up they trust.
-- **Tell your children about it.** Settings says that their grown-up can see these summaries, and Happy says so if they ask. If a child deletes a chat, its summary goes too.
+- **Worries are left out of the summaries.** If a child tells Happy that something is wrong at home or school, no summary mentions it and nothing warns you. You only see it by reading the chat. Happy tells them to talk to a grown-up they trust.
+- **Read the chat** opens a chat word for word, with the files your child sent in it. If a child deletes a chat, it leaves their list but stays here, marked as deleted. **Delete for good** removes it everywhere.
+- **Tell your children about it.** The chat screen and Settings say that their grown-up can read their chats, and Happy says so if they ask.
+
+### Files
+
+Add textbook pages, class notes or worksheets for one child or for both. Happy uses them in all of that child's chats, and the child can open them under **My library**. Only you can add or remove them. A file a child adds with 📎 is used in that chat only.
+
+Tick **This is an answer key** before adding a file with solutions. Happy checks work with it, and the children can't list or open it. Happy is told not to give the answers away, but an AI can slip, so don't add a key for a test they mustn't see.
+
+### Teaching note
+
+Tell Happy what suits each child, in a few short lines:
+
+```text
+Gets discouraged quickly, so praise effort before correcting.
+Loves soccer and Minecraft.
+Use short sentences and give one step at a time.
+```
+
+Happy follows it from the next message, also in open chats. It can't switch off "hints before answers" or the safety rules. If it doesn't fit the tutor style your child picked in Settings, your note wins. The child doesn't see the note, but Happy could let something slip, so write it as if they might read it.
 
 ## Speaking instead of typing
 
@@ -58,12 +79,12 @@ Open `/parent` after the address, for example `http://localhost:3100/parent`, or
 
 ## Good to know
 
-- **Safety.** The filter checks every message a child types. It doesn't check Happy's replies or uploaded files. If it blocks a message that sounds like someone is hurting the child, Happy answers with a caring note to tell a trusted grown-up. Nobody is notified, and the parent page doesn't show it either, so please talk with them about how it's going.
+- **Safety.** The filter checks every message a child types. It doesn't check Happy's replies or uploaded files. If it blocks a message that sounds like someone is hurting the child, Happy answers with a caring note to tell a trusted grown-up. Nobody is notified, and the summaries on the parent page leave it out, so please talk with them about how it's going.
 - **Memory.** Happy keeps a short learning note for each child and uses it in new chats. Read, edit, clear or switch it off under Settings, "What Happy remembers", in that child's account. It is told to leave out personal details, but glance at it now and then.
 - **Mistakes.** Happy sometimes gets things wrong, including telling a child a right answer needs another look.
 - **Privacy.** Accounts, chats and files are saved in `.data-home` on your computer. Messages, and the parts of documents needed to answer them, are sent to Amazon Bedrock. Recordings from the microphone button are sent to Amazon Transcribe and aren't saved by the app. AWS may keep Transcribe audio to improve its service unless you [opt out with an AWS Organizations policy](https://docs.aws.amazon.com/transcribe/latest/dg/opt-out.html), so set that up before the children use the button. To switch the button off, start with `SPEECH_PROVIDER=off npm run home`.
 - **Home network only.** Traffic on your Wi-Fi isn't encrypted (plain http), so use this only on a network you trust, never on public Wi-Fi, and don't forward the port on your router. Use a password that isn't used anywhere else.
-- **Limits.** 100 messages, 100 recordings and 20 uploads a day per child. Change them for one run with, for example, `DAILY_MESSAGE_LIMIT=50 npm run home`.
+- **Limits.** 100 messages, 100 recordings and 20 uploads a day per child, and 100 files a day on the parent page. Change them for one run with, for example, `DAILY_MESSAGE_LIMIT=50 npm run home`.
 - **Backup.** Copy the `.data-home` folder. Deleting it removes all accounts and chats.
 
 ## Remove the filter

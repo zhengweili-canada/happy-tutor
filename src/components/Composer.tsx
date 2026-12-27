@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { UiDocument } from "@/lib/chat-types";
 import { appendSpeech, MAX_SECONDS } from "@/lib/voice";
+import { ACCEPT } from "./api";
 import { canRecord, useVoice } from "./useVoice";
 import { ClipIcon, fileEmoji, MicIcon, SendIcon, StopIcon, XIcon } from "./icons";
 
@@ -13,8 +14,6 @@ export interface PendingFile {
   doc?: UiDocument;
   error?: string;
 }
-
-const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.gif,.webp";
 
 export function Composer(props: {
   value: string;
@@ -138,7 +137,7 @@ export function Composer(props: {
           onClick={() => fileRef.current?.click()}
           className="rounded-full p-2.5 text-ink-soft hover:bg-sun-100 hover:text-ink"
           aria-label="Add files"
-          title="Add worksheets, notes or photos"
+          title="Show Happy a worksheet, notes or a photo in this chat"
         >
           <ClipIcon />
         </button>

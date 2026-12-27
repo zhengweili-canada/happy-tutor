@@ -1,10 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AREAS, patternsOf, type ChatReport, type ChatSummary, type ChildReport, type HelpUsed, type Pattern, type PointKind } from "@/lib/summary-types";
 import { api, jsonInit } from "./api";
 import { Wordmark } from "./Logo";
+import { ParentChatReader } from "./ParentChatReader";
+import { ParentFiles } from "./ParentFiles";
+import { ParentGuide } from "./ParentGuide";
 import { ThemeControls } from "./ThemeControls";
 
 const KINDS: Record<PointKind, { title: string; mark: string }> = {
@@ -16,6 +19,9 @@ const KINDS: Record<PointKind, { title: string; mark: string }> = {
 const AT_ONCE = 20;
 const TOGETHER = 3;
 
+const TABS = { learning: "Learning", files: "Files", guide: "Teaching note" } as const;
+type Tab = keyof typeof TABS;
+
 type State = "waiting" | "writing" | "failed";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
@@ -24,10 +30,18 @@ export function ParentReport({ family }: { family: ChildReport[] }) {
   const router = useRouter();
   const [children, setChildren] = useState(family);
   const [childId, setChildId] = useState(family[0]?.id);
+  const [tab, setTab] = useState<Tab>("learning");
+  const [reading, setReading] = useState<ChatReport | null>(null);
   const [states, setStates] = useState<Record<string, State>>({});
   const [error, setError] = useState<string | null>(null);
   const started = useRef(false);
   const child = children.find((c) => c.id === childId);
+
+  const update = (id: string, change: (c: ChildReport) => ChildReport) =>
+    setChildren((all) => all.map((c) => (c.id === id ? change(c) : c)));
+
+  /** Teaching notes being typed, kept while the parent looks at something else. */
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
 
   async function write(jobs: Array<{ userId: string; chatId: string }>) {
     setError(null);
@@ -39,11 +53,7 @@ export function ParentReport({ family }: { family: ChildReport[] }) {
         setStates((s) => ({ ...s, [chatId]: "writing" }));
         try {
           const { summary } = await api<{ summary: ChatSummary }>("/api/parent/summaries", jsonInit("POST", { userId, chatId }));
-          setChildren((all) =>
-            all.map((c) =>
-              c.id === userId ? { ...c, chats: c.chats.map((x) => (x.id === chatId ? { ...x, summary, stale: false } : x)) } : c,
-            ),
-          );
+          update(userId, (c) => ({ ...c, chats: c.chats.map((x) => (x.id === chatId ? { ...x, summary, stale: false } : x)) }));
           setStates(({ [chatId]: _done, ...rest }) => rest);
         } catch (err) {
           setStates((s) => ({ ...s, [chatId]: "failed" }));
@@ -84,7 +94,7 @@ export function ParentReport({ family }: { family: ChildReport[] }) {
 
       <div data-scene-text className="mx-auto max-w-3xl space-y-5">
         <div className="rounded-3xl border border-sun-100 bg-card p-5 shadow-sm sm:p-6">
-          <h1 className="text-2xl font-extrabold">Learning summary</h1>
+          <h1 className="text-2xl font-extrabold">For parents</h1>
           {children.length > 0 && (
             <div role="group" aria-label="Child" className="mt-3 flex flex-wrap gap-2">
               {children.map((c) => (
@@ -101,16 +111,47 @@ export function ParentReport({ family }: { family: ChildReport[] }) {
               ))}
             </div>
           )}
-          <p role="status" className="mt-3 text-sm text-ink-soft">
-            {busy > 0
-              ? `Reading the latest chats: ${busy} to go...`
-              : "Happy can make mistakes, and so can these summaries. Look at your child's own words before you decide anything."}
-          </p>
-          {error && !busy && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
+          {child && (
+            <div role="group" aria-label="Section" className="mt-4 flex flex-wrap gap-x-5 border-b border-ink/10">
+              {(Object.keys(TABS) as Tab[]).map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={t === tab}
+                  onClick={() => setTab(t)}
+                  className={`-mb-px border-b-2 py-2 font-semibold ${t === tab ? "border-sun-500" : "border-transparent text-ink-soft hover:text-ink"}`}
+                >
+                  {TABS[t]}
+                </button>
+              ))}
+            </div>
+          )}
+          {tab === "learning" && (
+            <p role="status" className="mt-3 text-sm text-ink-soft">
+              {busy > 0
+                ? `Reading the latest chats: ${busy} to go...`
+                : "Happy can make mistakes, and so can these summaries. Look at your child's own words before you decide anything."}
+            </p>
+          )}
+          {tab === "learning" && error && !busy && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
         </div>
 
         {!child ? (
           <p className="rounded-3xl bg-card p-6">There are no accounts yet.</p>
+        ) : tab === "files" ? (
+          <ParentFiles
+            key={child.id}
+            child={child}
+            family={children}
+            onChange={(id, change) => update(id, (c) => ({ ...c, files: change(c.files) }))}
+          />
+        ) : tab === "guide" ? (
+          <ParentGuide
+            key={child.id}
+            child={child}
+            text={drafts[child.id] ?? child.guide}
+            onText={(text) => setDrafts((d) => ({ ...d, [child.id]: text }))}
+            onSaved={(guide) => update(child.id, (c) => ({ ...c, guide }))}
+          />
         ) : (
           <>
             <Overview patterns={patternsOf(child.chats)} name={child.name} />
@@ -118,7 +159,7 @@ export function ParentReport({ family }: { family: ChildReport[] }) {
               <h2 className="w-fit rounded-lg bg-cream pr-2 text-lg font-extrabold">Chat by chat</h2>
               {child.chats.length === 0 && <p className="rounded-2xl border border-sun-100 bg-card p-4">{child.name} hasn&apos;t chatted with Happy yet.</p>}
               {child.chats.map((c) => (
-                <Chat key={c.id} chat={c} state={states[c.id]} />
+                <Chat key={c.id} chat={c} state={states[c.id]} onRead={() => setReading(c)} />
               ))}
               {left.length > 0 && (
                 <button
@@ -132,6 +173,20 @@ export function ParentReport({ family }: { family: ChildReport[] }) {
           </>
         )}
       </div>
+
+      {child && reading && (
+        <ParentChatReader
+          childId={child.id}
+          childName={child.name}
+          chatId={reading.id}
+          deleted={reading.deleted}
+          onClose={() => setReading(null)}
+          onErased={() => {
+            update(child.id, (c) => ({ ...c, chats: c.chats.filter((x) => x.id !== reading.id) }));
+            setReading(null);
+          }}
+        />
+      )}
     </main>
   );
 }
@@ -202,7 +257,7 @@ function helpText(h: HelpUsed): string {
   return `${text[0].toUpperCase()}${text.slice(1)}.`;
 }
 
-function Chat({ chat, state }: { chat: ChatReport; state?: State }) {
+function Chat({ chat, state, onRead }: { chat: ChatReport; state?: State; onRead: () => void }) {
   const s = chat.summary;
   const pending = state === "waiting" || state === "writing";
   const heading = (
@@ -210,6 +265,7 @@ function Chat({ chat, state }: { chat: ChatReport; state?: State }) {
       {/* The server may be in another time zone than the reader */}
       <time dateTime={chat.updatedAt} suppressHydrationWarning className="block text-sm text-ink-soft">
         {day(chat.updatedAt)}
+        {chat.deleted && " · deleted by your child"}
       </time>
       <span className="font-bold">
         {s ? s.topic || "No schoolwork in this chat" : pending ? "Reading this chat..." : state === "failed" ? "This summary didn't work" : "Not summarised yet"}
@@ -218,7 +274,19 @@ function Chat({ chat, state }: { chat: ChatReport; state?: State }) {
     </>
   );
   const box = "rounded-2xl border border-sun-100 bg-card shadow-sm";
-  if (!s?.topic) return <div className={`${box} p-4`}>{heading}</div>;
+  const read = (
+    <button onClick={onRead} className="shrink-0 rounded-full bg-sun-100 px-3 py-1.5 text-sm font-semibold hover:bg-sun-200">
+      Read the chat
+    </button>
+  );
+  if (!s?.topic) {
+    return (
+      <div className={`${box} flex items-center gap-3 p-4`}>
+        <span className="min-w-0 flex-1">{heading}</span>
+        {read}
+      </div>
+    );
+  }
   return (
     <details className={`${box} group`}>
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl p-4 [&::-webkit-details-marker]:hidden">
@@ -268,6 +336,7 @@ function Chat({ chat, state }: { chat: ChatReport; state?: State }) {
             <b className="font-semibold">Practise next:</b> {s.next}
           </p>
         )}
+        {read}
       </div>
     </details>
   );

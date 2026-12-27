@@ -66,7 +66,7 @@ describe("parseSummary", () => {
 
 describe("patternsOf", () => {
   const report = (day: number, ...kinds: PointKind[]): ChatReport => ({
-    id: `${day}`, updatedAt: `2026-12-${String(day).padStart(2, "0")}`, stale: false,
+    id: `${day}`, updatedAt: `2026-12-${String(day).padStart(2, "0")}`, stale: false, deleted: false,
     summary: { topic: "t", next: "", help: { stuck: 0, examples: 0, solved: 0, activities: 0 },
       points: kinds.map((kind) => ({ kind, area: "fractions", text: `${kind} ${day}`, quotes: ["q"] })) },
   });
@@ -80,6 +80,6 @@ describe("patternsOf", () => {
     expect(p.notes.map((n) => n.text)).toEqual(["hard 2", "hard 1", "well 1"]);
   });
   it("is empty without summaries", () => {
-    expect(patternsOf([{ id: "1", updatedAt: "x", summary: null, stale: true }])).toEqual([]);
+    expect(patternsOf([{ id: "1", updatedAt: "x", summary: null, stale: true, deleted: false }])).toEqual([]);
   });
 });

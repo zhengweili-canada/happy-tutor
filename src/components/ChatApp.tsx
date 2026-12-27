@@ -8,10 +8,11 @@ import { api, streamChat, uploadDocument } from "./api";
 import { Composer, type PendingFile } from "./Composer";
 import { LibraryDialog } from "./LibraryDialog";
 import { Markdown } from "./Markdown";
+import { AssistantRow, MessageBubble } from "./Message";
 import { SettingsDialog } from "./SettingsDialog";
 import { Sidebar } from "./Sidebar";
 import { Sun } from "./Logo";
-import { fileEmoji, MenuIcon } from "./icons";
+import { MenuIcon } from "./icons";
 
 export interface ClientUser {
   id: string;
@@ -129,18 +130,21 @@ export function ChatApp({
         const key = `f${++fileCounter}`;
         setPending((p) => [...p, { key, name: file.name, status: "uploading" }]);
         uploadDocument(file)
-          .then((doc) => {
-            setPending((p) => p.map((f) => (f.key === key ? { ...f, status: "ready", doc } : f)));
-            setDocuments((d) => [doc, ...d.filter((x) => x.id !== doc.id)]);
-          })
+          .then((doc) => setPending((p) => p.map((f) => (f.key === key ? { ...f, status: "ready", doc } : f))))
           .catch((err: Error) => {
             setPending((p) => p.map((f) => (f.key === key ? { ...f, status: "error", error: err.message } : f)));
-            refreshDocuments().catch(() => {});
           });
       }
     },
-    [refreshDocuments],
+    [],
   );
+
+  function removePending(key: string) {
+    const doc = pending.find((f) => f.key === key)?.doc;
+    setPending((p) => p.filter((f) => f.key !== key));
+    // Not a library file: it was only picked for this message, so nobody needs it now.
+    if (doc && !documents.some((d) => d.id === doc.id)) api(`/api/documents/${doc.id}`, { method: "DELETE" }).catch(() => {});
+  }
 
   const attachExisting = (doc: UiDocument) => {
     setPending((p) =>
@@ -283,7 +287,13 @@ export function ChatApp({
         onNew={() => openConversation(null)}
         onDelete={deleteConversation}
         documentCount={documents.length}
-        onLibrary={() => setShowLibrary(true)}
+        // Only the parent page can add files to it
+        library={parentPage || documents.length > 0}
+        keepsDeleted={parentPage}
+        onLibrary={() => {
+          refreshDocuments().catch(() => {});
+          setShowLibrary(true);
+        }}
         onSettings={() => setShowSettings(true)}
         onLogout={logout}
       />
@@ -361,16 +371,17 @@ export function ChatApp({
             onSend={send}
             onStop={stop}
             onFiles={addFiles}
-            onRemove={(key) => setPending((p) => p.filter((f) => f.key !== key))}
+            onRemove={removePending}
           />
           <p className="mt-2 text-center text-xs text-ink-soft">
             Happy is an AI and can make mistakes. Check important answers with a teacher or grown-up.
+            {parentPage && " Your grown-up can read your chats."}
           </p>
         </div>
 
         {dragging && (
           <div className="pointer-events-none absolute inset-3 z-20 flex items-center justify-center rounded-3xl border-4 border-dashed border-sun-400 bg-sun-50/90 text-xl font-bold">
-            Drop files to add them to your library 📚
+            Drop files to show them to Happy 📎
           </div>
         )}
       </main>
@@ -379,10 +390,7 @@ export function ChatApp({
         <LibraryDialog
           documents={documents}
           onClose={() => setShowLibrary(false)}
-          onUpload={(files) => addFiles(files)}
           onAsk={attachExisting}
-          onChanged={refreshDocuments}
-          uploading={pending.some((f) => f.status === "uploading")}
         />
       )}
       {showSettings && (
@@ -397,68 +405,5 @@ export function ChatApp({
         />
       )}
     </div>
-  );
-}
-
-function AssistantRow({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex gap-3">
-      <Sun className="mt-0.5 h-8 w-8 shrink-0" />
-      <div className="min-w-0 flex-1 pt-1">{children}</div>
-    </div>
-  );
-}
-
-function MessageBubble({ message }: { message: UiMessage }) {
-  if (message.role === "user") {
-    return (
-      <div className="flex flex-col items-end gap-1.5">
-        {!!message.attachments?.length && (
-          <div className="flex flex-wrap justify-end gap-1.5">
-            {message.attachments.map((a) => (
-              <a
-                key={a.docId}
-                href={`/api/documents/${a.docId}/file`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex max-w-64 items-center gap-1.5 rounded-xl border border-sun-200 bg-card px-3 py-1.5 text-sm hover:bg-sun-50"
-              >
-                <span>{fileEmoji(a.kind)}</span>
-                <span className="truncate">{a.name}</span>
-              </a>
-            ))}
-          </div>
-        )}
-        {message.text.trim() && (
-          <div className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg bg-sun-100 px-4 py-2.5">
-            {message.text}
-          </div>
-        )}
-      </div>
-    );
-  }
-  return (
-    <AssistantRow>
-      <Markdown text={message.text} sources={message.sources} />
-      {!!message.sources?.length && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {message.sources.map((s) => (
-            <a
-              key={s.n}
-              href={`/api/documents/${s.docId}/file`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex max-w-72 items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-xs text-ink-soft shadow-sm ring-1 ring-sun-100 hover:ring-sun-300"
-            >
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-sun-100 px-1 text-[0.65rem] font-bold text-chip">
-                {s.n}
-              </span>
-              <span className="truncate">{s.name}</span>
-              {s.page && <span className="shrink-0">p.{s.page}</span>}
-            </a>
-          ))}
-        </div>
-      )}
-    </AssistantRow>
   );
 }

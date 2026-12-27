@@ -2,6 +2,8 @@ import "server-only";
 import { HttpError } from "@/lib/http";
 import { askOnce } from "@/lib/llm/ask";
 import { getConversation, listConversations, listMessages } from "@/lib/repo/conversations";
+import { listDocuments, toUiDocument } from "@/lib/repo/documents";
+import { getGuide } from "@/lib/repo/guide";
 import { listSummaries, saveSummary } from "@/lib/repo/summaries";
 import { listUsers } from "@/lib/repo/users";
 import type { ChatSummary, ChildReport } from "@/lib/summary-types";
@@ -13,21 +15,29 @@ const NOVA_MAX_TOKENS = 8000;
 const toUi = ({ topic, points, next, help }: ChatSummary): ChatSummary => ({ topic, points, next, help });
 
 /**
- * Everything the parent page shows. Chat titles are left out on purpose: a title
- * is the child's first message, which could be a worry.
+ * Everything the parent page shows at first. The chats themselves are opened one
+ * at a time. Titles are left out on purpose: a title is the child's first message,
+ * and a worry shouldn't be on the screen before the parent chooses to read it.
  */
 export async function familyReport(): Promise<ChildReport[]> {
   return Promise.all(
     (await listUsers()).map(async (user) => {
-      const [chats, summaries] = await Promise.all([listConversations(user.id), listSummaries(user.id)]);
+      const [chats, summaries, docs, guide] = await Promise.all([
+        listConversations(user.id, { hidden: true }),
+        listSummaries(user.id),
+        listDocuments(user.id),
+        getGuide(user.id),
+      ]);
       const byChat = new Map(summaries.map((s) => [s.chatId, s]));
       return {
         id: user.id,
         name: user.displayName,
         age: user.age,
+        guide,
+        files: docs.filter((d) => !d.chatOnly).map(toUiDocument),
         chats: chats.map((c) => {
           const s = byChat.get(c.id);
-          return { id: c.id, updatedAt: c.updatedAt, summary: s ? toUi(s) : null, stale: s?.upTo !== c.nextSeq };
+          return { id: c.id, updatedAt: c.updatedAt, summary: s ? toUi(s) : null, stale: s?.upTo !== c.nextSeq, deleted: Boolean(c.hiddenAt) };
         }),
       };
     }),
@@ -48,7 +58,7 @@ export function summarizeChat(userId: string, chatId: string): Promise<ChatSumma
 
 async function summarize(userId: string, chatId: string): Promise<ChatSummary> {
   // Looked up under this child, so a chat ID alone opens nothing.
-  const conv = await getConversation(userId, chatId);
+  const conv = await getConversation(userId, chatId, { hidden: true });
   if (!conv) throw new HttpError(404, "That chat isn't there any more.");
   const messages = summaryMessages(await listMessages(conv.id));
   const help = helpUsed(messages);
@@ -63,7 +73,7 @@ async function summarize(userId: string, chatId: string): Promise<ChatSummary> {
   if (!written) throw new HttpError(502, "The summary didn't come out right. Please try again.");
 
   const summary: ChatSummary = { ...written, help };
-  // The child may have deleted the chat in the meantime.
-  if (await getConversation(userId, chatId)) await saveSummary(userId, { ...summary, chatId, upTo: conv.nextSeq });
+  // It may have been deleted for good in the meantime.
+  if (await getConversation(userId, chatId, { hidden: true })) await saveSummary(userId, { ...summary, chatId, upTo: conv.nextSeq });
   return summary;
 }

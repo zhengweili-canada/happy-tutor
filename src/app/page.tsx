@@ -56,7 +56,7 @@ export default async function Home() {
 
         <div data-scene-text className="mt-16 grid sm:grid-cols-3 gap-4 max-w-4xl w-full text-left">
           {[
-            ["📎", "Your own library", "Upload PDFs, Word files, notes or photos. Happy reads them and uses them in answers."],
+            ["📎", "Your own worksheets", "Show Happy a PDF, Word file, notes or a photo, and it uses them in its answers."],
             ["🧒", "Talks your age", "Simple words for little learners, deeper explanations for teens."],
             ["💡", "Hints, not just answers", "Happy asks guiding questions so you really understand."],
           ].map(([icon, title, body]) => (

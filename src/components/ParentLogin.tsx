@@ -38,7 +38,7 @@ export function ParentLogin() {
             <Sun className="h-16 w-16" />
           </Link>
           <h1 className="mt-3 text-2xl font-extrabold">For parents</h1>
-          <p className="mt-1 text-sm text-ink-soft">See what each child is good at and what needs practice.</p>
+          <p className="mt-1 text-sm text-ink-soft">See how each child is doing, read their chats, add files and tell Happy how to teach them.</p>
         </div>
         <label className="mt-6 block">
           <span className="text-sm font-semibold">Parent password</span>

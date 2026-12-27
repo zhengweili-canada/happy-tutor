@@ -1,4 +1,6 @@
-/** Chat summaries for the parent page. Shared by the server and the browser. */
+/** What the parent page shows. Shared by the server and the browser. */
+
+import type { UiDocument } from "@/lib/chat-types";
 
 export const AREAS = {
   "whole numbers": "Whole numbers",
@@ -52,12 +54,18 @@ export interface ChatReport {
   summary: ChatSummary | null;
   /** The chat went on after its summary was written, or has none yet. */
   stale: boolean;
+  /** The child deleted it from their own list. */
+  deleted: boolean;
 }
 
 export interface ChildReport {
   id: string;
   name: string;
   age: number;
+  /** The parent's own note on how Happy should teach this child. */
+  guide: string;
+  /** Files the parent added, used in all of this child's chats. */
+  files: UiDocument[];
   chats: ChatReport[];
 }
 
@@ -68,6 +76,9 @@ export interface Pattern {
   chats: number;
   notes: Array<{ kind: PointKind; text: string; at: string }>;
 }
+
+/** Long enough for about ten lines. The model follows a short note better than a long one. */
+export const MAX_GUIDE_CHARS = 1500;
 
 const LATEST = 4;
 

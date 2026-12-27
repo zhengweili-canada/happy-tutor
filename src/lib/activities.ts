@@ -127,6 +127,7 @@ export function parseActivity(text: string): Activity | null {
  */
 export function tidyBlocks(text: string): string {
   return text
+    .replace(/```try```[ \t]*\n([^\n`]+)/g, "```try\n$1\n```")
     .replace(/```(try|bars)[ \t]+(?=[^\s`])/g, "```$1\n")
     .replace(/([^\s`])[ \t]*(```(?:try|bars)[ \t]*\n)/g, "$1\n$2")
     .replace(/(```(?:try|bars)[ \t]*\n(?:(?!```)[\s\S])*?[^\s`])[ \t]*```(?=\s|$)/g, "$1\n```");

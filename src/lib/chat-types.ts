@@ -38,6 +38,8 @@ export interface UiDocument {
   pages?: number;
   chunkCount: number;
   createdAt: string;
+  /** An answer key. Only ever sent to the parent page. */
+  answers?: boolean;
 }
 
 /** Newline-delimited JSON events streamed by POST /api/chat. */

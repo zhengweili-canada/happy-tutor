@@ -15,6 +15,7 @@ import { config } from "@/lib/config";
  *   USER#<userId>      DOC#<docId>          document metadata
  *   USER#<userId>      SUMMARY#<convId>     summary of a chat for the parent page
  *   USER#<userId>      MEMORY                learning note carried between chats
+ *   USER#<userId>      GUIDE                 the parent's note on how to teach this child
  *   CHUNKS#<userId>    <docId>#<index>      document chunk + embedding
  *   LIMIT#<rule>#<who> WINDOW#<start>       usage counter (expires by itself)
  */

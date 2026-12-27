@@ -17,6 +17,9 @@ export function Sidebar(props: {
   onNew: () => void;
   onDelete: (id: string) => void;
   documentCount: number;
+  library: boolean;
+  /** The parent page still shows chats that are deleted here. */
+  keepsDeleted: boolean;
   onLibrary: () => void;
   onSettings: () => void;
   onLogout: () => void;
@@ -44,15 +47,17 @@ export function Sidebar(props: {
           >
             <PlusIcon /> New chat
           </button>
-          <button
-            onClick={props.onLibrary}
-            className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 font-semibold hover:bg-sun-100"
-          >
-            <BookIcon /> My library
-            <span className="ml-auto rounded-full bg-card px-2 text-xs font-bold text-ink-soft">
-              {props.documentCount}
-            </span>
-          </button>
+          {props.library && (
+            <button
+              onClick={props.onLibrary}
+              className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-2.5 font-semibold hover:bg-sun-100"
+            >
+              <BookIcon /> My library
+              <span className="ml-auto rounded-full bg-card px-2 text-xs font-bold text-ink-soft">
+                {props.documentCount}
+              </span>
+            </button>
+          )}
         </div>
 
         <nav className="mt-4 flex-1 overflow-y-auto px-3" aria-label="Chats">
@@ -74,7 +79,8 @@ export function Sidebar(props: {
                 </button>
                 <button
                   onClick={() => {
-                    if (confirm(`Delete "${c.title}"?`)) props.onDelete(c.id);
+                    const note = props.keepsDeleted ? " It leaves your list, but your grown-up can still read it." : "";
+                    if (confirm(`Delete "${c.title}"?${note}`)) props.onDelete(c.id);
                   }}
                   className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 rounded-lg p-1.5 text-ink-soft group-hover:block hover:bg-card hover:text-red-600"
                   aria-label={`Delete ${c.title}`}

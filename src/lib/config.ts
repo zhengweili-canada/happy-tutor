@@ -43,7 +43,7 @@ const schema = z.object({
   SIGNUPS_PER_HOUR: z.coerce.number().int().min(1).default(20),
   // Sign-up closes for good once this many accounts exist. 0 = no limit. `npm run home` sets 3.
   MAX_ACCOUNTS: z.coerce.number().int().min(0).max(100).default(0),
-  // Bcrypt hash of the password for /parent, where a parent sees learning summaries of every
+  // Bcrypt hash of the password for /parent, where a parent reads the chats of every
   // account. Empty = no such page. Needs MAX_ACCOUNTS, so it can't show strangers' children.
   // `npm run home:parent` sets it.
   PARENT_PASSWORD_HASH: z.string().default(""),

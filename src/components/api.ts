@@ -19,10 +19,14 @@ export const jsonInit = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export async function uploadDocument(file: File): Promise<UiDocument> {
+/** File types the app can read (lib/rag/extract.ts). */
+export const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.gif,.webp";
+
+export async function uploadDocument(file: File, url = "/api/documents", answers = false): Promise<UiDocument> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch("/api/documents", { method: "POST", body: form });
+  if (answers) form.append("answers", "yes");
+  const res = await fetch(url, { method: "POST", body: form });
   const data = await res.json().catch(() => ({}));
   if (data.document) {
     if (data.document.status === "error") throw new Error(data.document.error ?? "Couldn't read that file.");

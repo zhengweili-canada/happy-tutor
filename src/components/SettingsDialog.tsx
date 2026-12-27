@@ -14,7 +14,7 @@ interface Memory {
 
 export function SettingsDialog(props: {
   user: ClientUser;
-  /** A parent can see learning summaries, which children should know. */
+  /** A parent can read the chats and guide Happy, which children should know. */
   parentPage: boolean;
   onClose: () => void;
   onSaved: (u: ClientUser) => void;
@@ -162,7 +162,7 @@ export function SettingsDialog(props: {
 
         {props.parentPage && (
           <p className="rounded-xl bg-sun-50 px-4 py-2.5 text-sm">
-            Your grown-up can see a short summary of what you practise in each chat: what went well and what was tricky.
+            Your grown-up can read your chats, even ones you delete, and see a summary of what went well and what was tricky. They can also tell Happy how you like to learn.
           </p>
         )}
 

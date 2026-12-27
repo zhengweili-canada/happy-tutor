@@ -2,7 +2,7 @@
 
 🌱 An open-source AI tutor for kids that guides them through math, science, English and more with questions and hints, not just answers.
 
-Kids log in and chat with **Happy** in a ChatGPT/Claude-style interface. They can drop worksheets, class notes, Word files or a photo of their homework into the chat; each file goes into that child's **own private library**, which Happy searches (RAG) so its answers match what the class is learning. Happy's voice adapts to the child's **age** (4 to 18) and a **style** preference (playful, balanced or focused).
+Kids log in and chat with **Happy** in a ChatGPT/Claude-style interface. They can drop worksheets, class notes, Word files or a photo of their homework into the chat, and a parent can fill each child's **library** with textbook pages and notes. Happy searches these files (RAG) so its answers match what the class is learning. Happy's voice adapts to the child's **age** (4 to 18) and a **style** preference (playful, balanced or focused).
 
 Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3**, **Amazon DynamoDB** and **Bedrock Guardrails**, with a local mode that runs with no AWS account.
 
@@ -10,21 +10,27 @@ Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3*
 
 - **Accounts.** Email and password sign-up and login (bcrypt hashes, signed httpOnly session cookie). Sign-up can close by itself after a set number of accounts, for one family or a small group.
 - **Chat.** Streaming replies, chat history in the sidebar, Markdown and LaTeX math, stop button, mobile layout.
-- **Uploads in the chat.** 📎 button, drag and drop or paste. Supports PDF, DOCX, TXT/MD/CSV and images (PNG/JPG/GIF/WebP).
+- **Uploads in the chat.** 📎 button, drag and drop or paste. A file a student adds is used in that chat only. Supports PDF, DOCX, TXT/MD/CSV and images (PNG/JPG/GIF/WebP).
   - Photos and scanned PDFs are transcribed with Claude's vision, so a phone photo of a worksheet becomes searchable text.
   - A picture attached to a message is also shown to Claude for that turn.
 - **Speaking instead of typing.** The microphone button turns speech into text with **Amazon Transcribe** and puts it in the message box, so it can be checked before sending. Recordings aren't saved. Browsers only allow the microphone on https pages and on `localhost`.
-- **A RAG index for each user.** Files are chunked, embedded and stored under the user's own partition. Each question retrieves the best passages from *that* child's library. Files attached to the current message always contribute passages. Replies cite their sources as numbered chips that open the original file.
+- **A RAG index for each user.** Files are chunked, embedded and stored under the user's own partition. Each question retrieves the best passages from *that* child's library, their answer keys and the files sent in the same chat (`usableIn` in `src/lib/repo/documents.ts`). Files attached to the current message always contribute passages. Replies cite their sources as numbered chips that open the original file.
 - **Age-adaptive persona.** Five age bands, each with its own vocabulary, sentence length, use of emoji and depth. Teaching is Socratic: hints first, then a worked example. Happy also knows the student's name and gender (girl, boy or not shared); gender only sets words such as pronouns, never the topics or difficulty. Settings can change mid-chat: the change is appended to the conversation (as a system message, or as a tagged note for models such as Claude Sonnet 5 that don't accept those), so the system prompt is never rewritten.
 - **Choice of models.** By default the tutor runs on **Amazon Nova 2 Lite** (Bedrock Converse API), which needs no extra model access. Claude can be switched on with two settings once the AWS account has access: Claude Haiku 5.5 for students under 15 and Claude Sonnet 5 for older students and photo reading (the cut-off age is one setting). See [docs/aws-setup.md](docs/aws-setup.md).
 - **Hints before answers.** Practice questions get one hint at a time; a student who stays stuck gets a similar worked example and then the full solution. Amazon Nova needs help keeping to this, so the app works out which step the student is on and tells it (`src/lib/tutor/hints.ts`).
 - **Bar models.** Up to age 12, word problems are taught the Singapore maths way, with equal units instead of algebra. The tutor only says how many units each bar has, in a ```` ```bars ```` block, and the app draws them to scale (`src/lib/bars.ts`).
 - **Hands-on activities.** Happy can put fraction bars, a number line, a ratio builder or a percentage changer into a reply, in a one-line ```` ```try ```` block. The app draws it and does the arithmetic (`src/lib/activities.ts`, `src/components/Activity.tsx`), and "Show Happy" sends what the student did as a message. Simple bar models have a "Move the units" button.
 - **Memory between chats.** Happy keeps one short learning note per student (what they can do, what is tricky, what they like), brings it up to date when a new chat starts and uses it there. Worries, personal details and blocked messages are kept out. It can be read, edited, cleared or switched off in Settings (`src/lib/tutor/memory.ts`).
-- **Parent page.** `/parent` opens with a password of its own and shows, for each child, what is going well and what needs practice, then a short summary of each chat with the child's own words as proof (`src/lib/tutor/summary-note.ts`). The app counts the help they needed itself. Chat titles, blocked messages and messages that sound like a worry are kept out. Off unless `PARENT_PASSWORD_HASH` and `MAX_ACCOUNTS` are set, because it covers every account.
+- **Parent page.** `/parent` opens with a password of its own. For each child:
+  - **Learning** shows what is going well and what needs practice, then a short summary of each chat with the child's own words as proof (`src/lib/tutor/summary-note.ts`). The app counts the help they needed itself. Blocked messages and messages that sound like a worry are kept out of the summaries.
+  - **Read the chat** shows a chat word for word, including one the child deleted: with a parent page, deleting only takes a chat off the child's own list. The parent can delete it for good. The app tells children this.
+  - **Files** fills the child's library, or adds an answer key. Happy gets passages from a key in a separate `<answer_key>` block, uncited, and the child's screens never list or open it.
+  - **Teaching note** is a short text about the child (tone, pace, interests, what helps), like a `CLAUDE.md` for each child. It goes into the system prompt, outranks the child's own style choice, and can't change the hint rule or the safety rules (`guideBlock` in `src/lib/tutor/prompt.ts`).
+
+  It is off unless `PARENT_PASSWORD_HASH` and `MAX_ACCOUNTS` are set, because it covers every account.
 - **Usage limits.** Daily messages, recordings and uploads per student, plus sign-up and login throttling (`src/lib/limits.ts`), so one visitor can't run up the AI bill.
 - **Child safety.** A child-safety system prompt (no personal data, signposting to trusted adults, no doing homework for them), an optional Bedrock Guardrail on every student message, a caring reply instead of the usual block message when a blocked message sounds like a child reporting harm (`src/lib/tutor/care.ts`), and a friendly redirect (after an optional retry on a fallback model) when Claude declines a request.
-- **My library.** Lists, opens and deletes documents, and "Ask about it" attaches a document to the next message.
+- **My library.** Lists and opens the files the parent added, and "Ask about it" attaches one to the next message. Only the parent page can add or remove them.
 
 ## Quick start (local, no AWS)
 
@@ -88,9 +94,9 @@ Browser ──HTTPS──▶ CloudFront ──▶ ALB ──▶ ECS Fargate: Nex
 
 ### A chat turn (`src/lib/tutor/chat.ts`)
 
-1. Check that attachments belong to the user and are indexed.
+1. Check that attachments are indexed, and are library files or the user's own files for this chat.
 2. Run the Bedrock Guardrail on the message, if configured.
-3. Retrieval: embed the question (with the previous question for short follow-ups), score it against the user's chunks, keep the top passages (at most 4 per document) and always include passages from attached files.
+3. Retrieval: embed the question (with the previous question for short follow-ups), score it against the chunks of the files this chat may use, keep the top passages (at most 4 per document) and always include passages from attached files.
 4. Build the user turn: the `<library_excerpts>` passages, the attached file names, then the message. Photos are added as image blocks.
 5. Pick the model by the student's age (`src/lib/tutor/routing.ts`), then stream from Claude with adaptive thinking and prompt caching. If the model declines, retry once on the fallback model if one is set, then send a friendly redirect.
 6. Save the turn. The exact API content is stored (thinking blocks included) and replayed unchanged on later turns, which keeps the prompt cache warm and the model's earlier reasoning valid.
@@ -110,6 +116,7 @@ Browser ──HTTPS──▶ CloudFront ──▶ ALB ──▶ ECS Fargate: Nex
 | `CONV#<id>` | `MSG#<seq>` | message: display text and exact API content |
 | `USER#<id>` | `DOC#<id>` | document metadata and S3 key |
 | `USER#<id>` | `MEMORY` | learning note carried between chats |
+| `USER#<id>` | `GUIDE` | the parent's teaching note |
 | `CHUNKS#<id>` | `<docId>#<n>` | chunk text, page, embedding (base64 float32) |
 | `LIMIT#<rule>#<hash>` | `WINDOW#<start>` | usage counter; expires by itself (TTL on `expiresAt`) |
 
@@ -159,7 +166,7 @@ See [`env.example`](env.example) for every setting. The main ones:
 
 ## Next steps
 
-- **Parental controls and COPPA/GDPR-K.** Add parent accounts that create child profiles, verify consent and can review chats. Do this before launching to under-13s.
+- **Parental controls and COPPA/GDPR-K.** The parent page covers one family. A public site needs parent accounts that create child profiles and verify consent. Do this before launching to under-13s.
 - **Bigger libraries.** Retrieval loads all of a user's chunks into memory, which is fine up to a few thousand chunks. Beyond that, move the vectors to Amazon S3 Vectors or OpenSearch Serverless; `src/lib/rag/retrieve.ts` is the only file to change.
 - **Large uploads.** Ingestion runs inside the upload request (15 MB limit). For big textbooks, upload straight to S3 with a presigned URL and index the file from an SQS-triggered Lambda.
 - **Hosted login.** `src/lib/auth.ts` can be swapped for Amazon Cognito (hosted UI, MFA for parents).

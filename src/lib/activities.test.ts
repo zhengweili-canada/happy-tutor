@@ -44,6 +44,7 @@ describe("tidyBlocks", () => {
     const good = "Look!\n```try\nfractions: 3/4\n```";
     expect(tidyBlocks("Look!\n```try\nfractions: 3/4```\nWhat now?")).toBe(`${good}\nWhat now?`);
     expect(tidyBlocks("Look! ```try fractions: 3/4```")).toBe(good);
+    expect(tidyBlocks("Look!\n```try```\nfractions: 3/4\nWhat now?")).toBe(`${good}\nWhat now?`);
   });
   it("leaves tidy blocks and other code alone", () => {
     for (const text of ["a\n\n```try  \nfractions: 3/4  \n```  \n\nb", "- a\n  ```bars\n  Ann: 2, + $6\n  Bob: 4\n  ```\n- b", "```\nx ```", "`try` it", "```try\nfractions: 3/"])

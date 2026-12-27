@@ -3,12 +3,13 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { HttpError, route } from "@/lib/http";
 import {
-  deleteConversation,
   getConversation,
   listMessages,
   saveConversation,
 } from "@/lib/repo/conversations";
+import { parentPageOn } from "@/lib/parent-auth";
 import { toUiConversation, toUiMessage } from "@/lib/tutor/chat";
+import { eraseChat } from "@/lib/tutor/erase";
 import type { UiMessage } from "@/lib/chat-types";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -38,8 +39,10 @@ export const PATCH = route(async (req: Request, ctx: Ctx) => {
   return NextResponse.json({ conversation: toUiConversation(conv) });
 });
 
+/** With a parent page, a deleted chat only leaves the child's own list (the app tells them so). */
 export const DELETE = route(async (_req: Request, ctx: Ctx) => {
   const { user, conv } = await load(ctx);
-  await deleteConversation(user.id, conv.id);
+  if (parentPageOn()) await saveConversation(user.id, { ...conv, hiddenAt: new Date().toISOString() });
+  else await eraseChat(user.id, conv.id);
   return NextResponse.json({ ok: true });
 });

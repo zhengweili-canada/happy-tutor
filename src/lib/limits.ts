@@ -64,6 +64,14 @@ export async function limitUpload(userId: string): Promise<void> {
   });
 }
 
+/** The same for files a parent adds. Adding one for two children counts twice. */
+export async function limitParentUpload(): Promise<void> {
+  await useOnce({
+    name: "parent-upload-day", who: "parent", max: 100, windowSec: DAY,
+    message: "That's all the files for today. You can add more tomorrow.",
+  });
+}
+
 const addressOf = (req: Request) => clientAddress(req.headers.get("x-forwarded-for"), config().TRUSTED_PROXIES);
 
 export async function limitSignup(req: Request): Promise<void> {

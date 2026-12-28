@@ -25,6 +25,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* The visitor's saved theme, set before the page is painted (lib/theme-script.ts) */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* The app has a dark mode of its own: asks the Dark Reader extension to leave its colors alone */}
+        <meta name="darkreader-lock" />
       </head>
       <body>
         <ThemeProvider>

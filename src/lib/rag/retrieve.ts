@@ -13,12 +13,12 @@ export type { ScoredChunk };
 export async function retrieve(
   userId: string,
   query: string,
-  opts: { docIds: string[]; focusDocIds?: string[]; k?: number },
+  opts: { docIds: string[]; focusDocIds?: string[]; keyDocIds?: string[]; k?: number },
 ): Promise<ScoredChunk[]> {
   if (opts.docIds.length === 0) return [];
   const allowed = new Set(opts.docIds);
   const chunks: Chunk[] = (await listChunks(userId)).filter((c) => allowed.has(c.docId));
   if (chunks.length === 0) return [];
   const q = await embed(query);
-  return rankChunks(q, chunks, { k: opts.k ?? 6, focusDocIds: opts.focusDocIds ?? [] });
+  return rankChunks(q, chunks, { k: opts.k ?? 6, question: query, focusDocIds: opts.focusDocIds ?? [], keyDocIds: opts.keyDocIds });
 }

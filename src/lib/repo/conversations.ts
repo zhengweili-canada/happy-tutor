@@ -26,7 +26,7 @@ export interface Conversation {
   /** The learning note as it was when the chat started, frozen for the same reason. */
   memory?: string;
   nextSeq: number;
-  /** Set when the child deleted the chat. Only the parent page still shows it. */
+  /** Set on chats a child deleted while the app still let them. Only the parent page shows these. */
   hiddenAt?: string;
 }
 

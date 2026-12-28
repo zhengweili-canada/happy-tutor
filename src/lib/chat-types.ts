@@ -36,6 +36,8 @@ export interface UiDocument {
   status: "processing" | "ready" | "error";
   error?: string;
   pages?: number;
+  /** Scanned pages that couldn't be read. */
+  unread?: number[];
   chunkCount: number;
   createdAt: string;
   /** An answer key. Only ever sent to the parent page. */

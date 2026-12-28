@@ -8,6 +8,8 @@
  * Components use these through the Tailwind names in @theme below, such as bg-cream or text-ink.
  */
 :root {
+  /* "only" stops browsers that darken light pages by themselves, which leaves some text unreadable */
+  color-scheme: only light;
   --bg: #fffaf0;
   --surface: #fff8e6;
   --border: #ffefc2;
@@ -41,6 +43,7 @@
 }
 
 .dark {
+  color-scheme: only dark;
   --bg: #1f1c1a;
   --surface: #282421;
   --border: #423a30;
@@ -189,6 +192,21 @@ body {
   height: 100vh;
   height: 100dvh;
   pointer-events: none;
+}
+
+/* With a theme on, text in the chat gets a solid background: things fall behind the words, not through
+   them. Browsers and extensions that darken light pages also skip text right on top of a picture. */
+[data-theme] main .over-scene-box {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  padding: 0.75rem 1rem;
+}
+[data-theme] main .over-scene {
+  width: fit-content;
+  background: var(--bg);
+  border-radius: 0.75rem;
+  padding-inline: 0.75rem;
 }
 
 @media print {

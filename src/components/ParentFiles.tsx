@@ -89,7 +89,7 @@ export function ParentFiles(props: {
         disabled={left > 0}
         className="mt-4 w-full rounded-2xl border-2 border-dashed border-sun-300 bg-sun-50 px-4 py-5 font-semibold hover:bg-sun-100"
       >
-        <span role="status">{left > 0 ? `⏳ Reading: ${left} to go...` : "+ Add files (PDF, Word, text or pictures)"}</span>
+        <span role="status">{left > 0 ? `⏳ Reading: ${left} to go. A long scan takes a minute or two...` : "+ Add files (PDF, Word, text or pictures)"}</span>
       </button>
       <input
         ref={fileRef}

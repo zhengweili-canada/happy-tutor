@@ -14,6 +14,8 @@ export interface DocumentMeta {
   status: "processing" | "ready" | "error";
   error?: string;
   pages?: number;
+  /** Scanned pages that couldn't be read. Happy doesn't know what is on them. */
+  unread?: number[];
   chunkCount: number;
   createdAt: string;
   /** Added by the child: used only in the chat it was sent in, never in others. Files without this are the child's library, which the parent fills. */
@@ -109,6 +111,6 @@ export async function listDocChunks(userId: string, docId: string): Promise<Chun
 }
 
 export function toUiDocument(d: DocumentMeta): UiDocument {
-  const { id, name, kind, size, status, error, pages, chunkCount, createdAt, answers } = d;
-  return { id, name, kind, size, status, error, pages, chunkCount, createdAt, answers };
+  const { id, name, kind, size, status, error, pages, unread, chunkCount, createdAt, answers } = d;
+  return { id, name, kind, size, status, error, pages, unread, chunkCount, createdAt, answers };
 }

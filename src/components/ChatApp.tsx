@@ -285,11 +285,10 @@ export function ChatApp({
         activeId={activeId}
         onSelect={(id) => openConversation(id)}
         onNew={() => openConversation(null)}
-        onDelete={deleteConversation}
+        onDelete={parentPage ? undefined : deleteConversation}
         documentCount={documents.length}
         // Only the parent page can add files to it
         library={parentPage || documents.length > 0}
-        keepsDeleted={parentPage}
         onLibrary={() => {
           refreshDocuments().catch(() => {});
           setShowLibrary(true);
@@ -312,8 +311,8 @@ export function ChatApp({
           {empty ? (
             <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center px-4 text-center">
               <Sun className="h-20 w-20" bob />
-              <h1 className="mt-4 text-3xl font-extrabold">Hi {user.displayName}! What shall we learn today?</h1>
-              <p className="mt-2 text-ink-soft">
+              <h1 className="over-scene mt-4 text-3xl font-extrabold">Hi {user.displayName}! What shall we learn today?</h1>
+              <p className="over-scene mt-2 text-ink-soft">
                 Ask me anything, or tap 📎 to add your worksheets, notes or a photo of your homework.
               </p>
               <div className="mt-8 grid w-full gap-3 sm:grid-cols-2">
@@ -330,7 +329,7 @@ export function ChatApp({
             </div>
           ) : (
             <div className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-              {loadingChat && <p className="text-center text-ink-soft">Opening your chat...</p>}
+              {loadingChat && <p className="over-scene mx-auto text-center text-ink-soft">Opening your chat...</p>}
               {messages.map((m, i) => (
                 <ActivityContext key={m.id} value={i === messages.length - 1 && !busy ? { tell: (text) => send(text, true) } : {}}>
                   <MessageBubble message={m} />
@@ -373,7 +372,7 @@ export function ChatApp({
             onFiles={addFiles}
             onRemove={removePending}
           />
-          <p className="mt-2 text-center text-xs text-ink-soft">
+          <p className="over-scene mx-auto mt-2 text-center text-xs text-ink-soft">
             Happy is an AI and can make mistakes. Check important answers with a teacher or grown-up.
             {parentPage && " Your grown-up can read your chats."}
           </p>

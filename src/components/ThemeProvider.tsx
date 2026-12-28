@@ -12,7 +12,8 @@ import { useSiteTheme } from "@/lib/site-theme";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
-    <NextThemesProvider attribute="class" defaultTheme="light" enableSystem={false}>
+    // color-scheme is set in globals.css: the one next-themes writes lets browsers darken the page
+    <NextThemesProvider attribute="class" defaultTheme="light" enableSystem={false} enableColorScheme={false}>
       <BrowserBar />
       {children}
     </NextThemesProvider>

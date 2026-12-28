@@ -39,10 +39,10 @@ export const PATCH = route(async (req: Request, ctx: Ctx) => {
   return NextResponse.json({ conversation: toUiConversation(conv) });
 });
 
-/** With a parent page, a deleted chat only leaves the child's own list (the app tells them so). */
+/** With a parent page, only the parent deletes chats, so they know what was in them. */
 export const DELETE = route(async (_req: Request, ctx: Ctx) => {
   const { user, conv } = await load(ctx);
-  if (parentPageOn()) await saveConversation(user.id, { ...conv, hiddenAt: new Date().toISOString() });
-  else await eraseChat(user.id, conv.id);
+  if (parentPageOn()) throw new HttpError(403, "Only your grown-up can delete chats.");
+  await eraseChat(user.id, conv.id);
   return NextResponse.json({ ok: true });
 });

@@ -162,7 +162,7 @@ export function SettingsDialog(props: {
 
         {props.parentPage && (
           <p className="rounded-xl bg-sun-50 px-4 py-2.5 text-sm">
-            Your grown-up can read your chats, even ones you delete, and see a summary of what went well and what was tricky. They can also tell Happy how you like to learn.
+            Your grown-up can read your chats, and only they can delete them. They also see a summary of what went well and what was tricky. They can tell Happy how you like to learn, too.
           </p>
         )}
 

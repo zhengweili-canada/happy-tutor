@@ -7,7 +7,8 @@ let bedrock: BedrockRuntimeClient | null = null;
 
 async function titanEmbed(text: string): Promise<Float32Array> {
   const c = config();
-  bedrock ??= new BedrockRuntimeClient({ region: c.AWS_REGION });
+  // A whole book is hundreds of requests. When AWS says "too many", slow down and carry on instead of losing the upload.
+  bedrock ??= new BedrockRuntimeClient({ region: c.AWS_REGION, retryMode: "adaptive", maxAttempts: 10 });
   const out = await bedrock.send(
     new InvokeModelCommand({
       modelId: c.BEDROCK_EMBEDDING_MODEL_ID,

@@ -6,6 +6,7 @@ import { isNovaModel } from "@/lib/tutor/models";
 import { modelRoutes } from "@/lib/config";
 import type { DocKind } from "@/lib/repo/documents";
 import type { PageText } from "./chunk";
+import { inTurns, MAX_SCANNED_PAGES, PAGE_PROMPT, pdfPages, readPage } from "./scan";
 
 export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // Claude's per-image limit
@@ -42,25 +43,20 @@ export function classify(name: string, mime: string): { kind: DocKind; mime: str
   return null;
 }
 
-const TRANSCRIBE_PROMPT = `This file was uploaded by a student to their personal study library.
-Transcribe ALL of the text exactly as written, keeping the structure (headings, numbered questions, tables as Markdown).
-For each picture, diagram, chart or handwritten work, add a short description in [square brackets] that captures what a tutor would need to know (labels, numbers, what is being shown).
-Output only the transcription.`;
-
-/** Uses Claude's vision to read a photo / scan (e.g. a worksheet). */
-async function transcribeWithClaude(source: Anthropic.ContentBlockParam): Promise<string> {
+/** Asks the vision model to read one page or photo (e.g. a worksheet). */
+async function transcribe(source: Anthropic.ContentBlockParam): Promise<string> {
   const model = modelRoutes().advanced;
   const client = claude(model);
-  if (client && isNovaModel(model)) return askNovaAboutFile(model, source, TRANSCRIBE_PROMPT, 8000);
+  if (client && isNovaModel(model)) return askNovaAboutFile(model, source, PAGE_PROMPT, 8000);
   if (!client) {
-    return "[Mock mode: images and scanned pages are not transcribed. Set LLM_PROVIDER=bedrock to enable.]";
+    return "<page>[Mock mode: images and scanned pages are not transcribed. Set LLM_PROVIDER=bedrock to enable.]</page>";
   }
   const response = await client.messages.create({
     // Always the stronger model: done once per upload, and accuracy matters.
     model,
     max_tokens: 16000,
     output_config: { effort: "low" },
-    messages: [{ role: "user", content: [source, { type: "text", text: TRANSCRIBE_PROMPT }] }],
+    messages: [{ role: "user", content: [source, { type: "text", text: PAGE_PROMPT }] }],
   });
   if (response.stop_reason === "refusal") {
     throw new Error("This file could not be read.");
@@ -72,11 +68,36 @@ async function transcribeWithClaude(source: Anthropic.ContentBlockParam): Promis
     .trim();
 }
 
+/** Reads a scanned PDF page by page. `unread` lists the pages that didn't work. */
+async function readScan(bytes: Buffer, totalPages: number): Promise<{ pages: PageText[]; unread: number[] }> {
+  if (totalPages > MAX_SCANNED_PAGES) {
+    throw new Error(
+      `This scan has ${totalPages} pages. I can read up to ${MAX_SCANNED_PAGES} scanned pages in one file, so please split it, for example by chapter.`,
+    );
+  }
+  const numbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+  const singles = await pdfPages(bytes, numbers).catch((err) => {
+    console.error("Splitting a scan failed", err);
+    throw new Error("This scan is locked or damaged. Open it on your computer, print it to a new PDF and add that one.");
+  });
+  const texts = await inTurns(singles, 6, (page) =>
+    readPage(() =>
+      transcribe({
+        type: "document",
+        source: { type: "base64", media_type: "application/pdf", data: Buffer.from(page).toString("base64") },
+      }),
+    ),
+  );
+  const pages = numbers.flatMap((page, i) => (texts[i] === null ? [] : [{ page, text: texts[i] }]));
+  if (pages.length === 0) throw new Error("I couldn't read any page of this scan. Clearer scans or photos may help.");
+  return { pages, unread: numbers.filter((_, i) => texts[i] === null) };
+}
+
 export async function extractPages(
   kind: DocKind,
   mime: string,
   bytes: Buffer,
-): Promise<{ pages: PageText[]; totalPages?: number }> {
+): Promise<{ pages: PageText[]; totalPages?: number; unread?: number[] }> {
   switch (kind) {
     case "text":
       return { pages: [{ text: bytes.toString("utf8") }] };
@@ -93,14 +114,8 @@ export async function extractPages(
       const { totalPages, text } = await extractText(pdf, { mergePages: false });
       const pages = text.map((t, i) => ({ page: i + 1, text: t }));
       const chars = pages.reduce((n, p) => n + p.text.trim().length, 0);
-      // Scanned PDFs have no text layer: let Claude read the pages instead.
-      if (chars < 20 * Math.max(1, totalPages)) {
-        const transcript = await transcribeWithClaude({
-          type: "document",
-          source: { type: "base64", media_type: "application/pdf", data: bytes.toString("base64") },
-        });
-        return { pages: [{ text: transcript }], totalPages };
-      }
+      // Scanned PDFs have no text layer: let the vision model read the pages instead.
+      if (chars < 20 * Math.max(1, totalPages)) return { ...(await readScan(bytes, totalPages)), totalPages };
       return { pages, totalPages };
     }
 
@@ -108,11 +123,14 @@ export async function extractPages(
       if (bytes.byteLength > MAX_IMAGE_BYTES) {
         throw new Error("Pictures must be smaller than 5 MB.");
       }
-      const transcript = await transcribeWithClaude({
-        type: "image",
-        source: { type: "base64", media_type: mime as ImageType, data: bytes.toString("base64") },
-      });
-      return { pages: [{ text: transcript }] };
+      const text = await readPage(() =>
+        transcribe({
+          type: "image",
+          source: { type: "base64", media_type: mime as ImageType, data: bytes.toString("base64") },
+        }),
+      );
+      if (text === null) throw new Error("I couldn't read this picture. A sharper, brighter photo may help.");
+      return { pages: [{ text }] };
     }
   }
 }

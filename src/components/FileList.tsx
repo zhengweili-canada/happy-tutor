@@ -1,6 +1,7 @@
 "use client";
 
 import type { UiDocument } from "@/lib/chat-types";
+import { pageList } from "@/lib/page-list";
 import { fileEmoji } from "./icons";
 
 function formatSize(bytes: number) {
@@ -31,6 +32,12 @@ export function FileList(props: {
                   {d.pages ? `${d.pages} ${d.pages === 1 ? "page" : "pages"} · ` : ""}
                   {formatSize(d.size)} · added <span suppressHydrationWarning>{new Date(d.createdAt).toLocaleDateString()}</span>
                 </>
+              )}
+              {!!d.unread?.length && (
+                <span className="block text-red-600">
+                  Happy couldn&apos;t read {d.unread.length === 1 ? "page" : "pages"} {pageList(d.unread)}. A clear photo of{" "}
+                  {d.unread.length === 1 ? "it" : "them"} may work.
+                </span>
               )}
               {d.status === "processing" && "Reading..."}
               {d.status === "error" && <span className="text-red-600">Couldn&apos;t read: {d.error}</span>}

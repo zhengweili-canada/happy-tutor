@@ -51,12 +51,16 @@ Open `/parent` after the address, for example `http://localhost:3100/parent`, or
 - Opening the page reads new chats, about 0.2 cents each. A child's 20 newest are read at once; a button reads the older ones.
 - **It can be wrong.** It is written by the same AI as Happy. Treat it as a hint about where to look, and check the child's own words.
 - **Worries are left out of the summaries.** If a child tells Happy that something is wrong at home or school, no summary mentions it and nothing warns you. You only see it by reading the chat. Happy tells them to talk to a grown-up they trust.
-- **Read the chat** opens a chat word for word, with the files your child sent in it. If a child deletes a chat, it leaves their list but stays here, marked as deleted. **Delete for good** removes it everywhere.
+- **Read the chat** opens a chat word for word, with the files your child sent in it. The children can't delete chats. Only you can, with **Delete for good** at the end of the chat, which also removes it for them.
 - **Tell your children about it.** The chat screen and Settings say that their grown-up can read their chats, and Happy says so if they ask.
 
 ### Files
 
 Add textbook pages, class notes or worksheets for one child or for both. Happy uses them in all of that child's chats, and the child can open them under **My library**. Only you can add or remove them. A file a child adds with 📎 is used in that chat only.
+
+Files can be up to 15 MB. Scanned PDFs (photos of pages, where you can't select the words) can have up to 100 pages, so split longer ones, for example by chapter. Happy reads scans page by page, which takes a minute or two for a long one, and every page is sent to Amazon Bedrock for that. If a page can't be read, the file list says which one. In PDFs where you can select the words, Happy reads only the words, not the pictures.
+
+Children can ask for "question 3 on page 12", using the number printed on the page. With several books, give each file a clear name such as "Singapore Maths 6A", so they can say which one they mean.
 
 Tick **This is an answer key** before adding a file with solutions. Happy checks work with it, and the children can't list or open it. Happy is told not to give the answers away, but an AI can slip, so don't add a key for a test they mustn't see.
 

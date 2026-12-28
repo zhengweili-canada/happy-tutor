@@ -15,11 +15,10 @@ export function Sidebar(props: {
   activeId: string | null;
   onSelect: (id: string) => void;
   onNew: () => void;
-  onDelete: (id: string) => void;
+  /** Missing when only the parent may delete chats. */
+  onDelete?: (id: string) => void;
   documentCount: number;
   library: boolean;
-  /** The parent page still shows chats that are deleted here. */
-  keepsDeleted: boolean;
   onLibrary: () => void;
   onSettings: () => void;
   onLogout: () => void;
@@ -70,23 +69,24 @@ export function Sidebar(props: {
               <li key={c.id} className="group relative">
                 <button
                   onClick={() => props.onSelect(c.id)}
-                  className={`w-full truncate rounded-xl py-2 pr-9 pl-3 text-left text-sm ${
+                  className={`w-full truncate rounded-xl py-2 ${props.onDelete ? "pr-9" : "pr-3"} pl-3 text-left text-sm ${
                     c.id === props.activeId ? "bg-sun-200/70 font-semibold" : "hover:bg-sun-100"
                   }`}
                   title={c.title}
                 >
                   {c.title}
                 </button>
-                <button
-                  onClick={() => {
-                    const note = props.keepsDeleted ? " It leaves your list, but your grown-up can still read it." : "";
-                    if (confirm(`Delete "${c.title}"?${note}`)) props.onDelete(c.id);
-                  }}
-                  className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 rounded-lg p-1.5 text-ink-soft group-hover:block hover:bg-card hover:text-red-600"
-                  aria-label={`Delete ${c.title}`}
-                >
-                  <TrashIcon className="h-4 w-4" />
-                </button>
+                {props.onDelete && (
+                  <button
+                    onClick={() => {
+                      if (confirm(`Delete "${c.title}"?`)) props.onDelete?.(c.id);
+                    }}
+                    className="absolute top-1/2 right-1.5 hidden -translate-y-1/2 rounded-lg p-1.5 text-ink-soft group-hover:block hover:bg-card hover:text-red-600"
+                    aria-label={`Delete ${c.title}`}
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </button>
+                )}
               </li>
             ))}
           </ul>

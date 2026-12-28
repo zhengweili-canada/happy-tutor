@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type Anthropic from "@anthropic-ai/sdk";
-import { hintReminder, hintStage, soundsStuck } from "./hints";
+import { aboutGiving, hintReminder, hintStage, soundsStuck } from "./hints";
 
 const chat = (...said: string[]): Anthropic.MessageParam[] =>
   said.flatMap((content, i) => [
@@ -51,9 +51,23 @@ describe("soundsStuck", () => {
   );
 });
 
+describe("aboutGiving", () => {
+  it("notices when someone gives some away, also later in the chat", () => {
+    expect(aboutGiving(chat("Tom gives Ben 12 stickers and then they have the same number."))).toBe(true);
+    expect(aboutGiving(chat("Kim gave Lee 15 cards. How many at first?", "I don't get it"))).toBe(true);
+    expect(hintReminder(chat("Tom gives Ben 12 stickers."))).toContain("don't talk about the gap");
+  });
+  it("stays out of other problems", () => {
+    expect(aboutGiving(chat("What is 3/4 + 1/6?"))).toBe(false);
+    expect(aboutGiving(chat("A shop sold 2/5 of its pens."))).toBe(false);
+    expect(hintReminder(chat("23 x 4?"))).not.toContain("gap");
+  });
+});
+
 describe("hintReminder", () => {
   it("only tells the tutor to give the answer in the last stage", () => {
     expect(hintReminder(chat("23 x 4?"))).toContain("Don't state the answer");
+    expect(hintReminder(chat("23 x 4 is 92, right?"))).toContain("already gives their own answer");
     expect(hintReminder(chat("23 x 4?", "idk", "idk", "idk"))).toContain("clearly give the final answer");
   });
 });

@@ -56,7 +56,7 @@ export async function ingestUpload(
   await saveDocument(userId, doc);
 
   try {
-    const { pages, totalPages } = await extractPages(type.kind, type.mime, bytes);
+    const { pages, totalPages, unread } = await extractPages(type.kind, type.mime, bytes);
     const chunks = chunkPages(pages).slice(0, MAX_CHUNKS_PER_DOC);
     if (chunks.length === 0) throw new Error("I couldn't find any words in this file.");
 
@@ -75,6 +75,7 @@ export async function ingestUpload(
     );
     doc.status = "ready";
     doc.pages = totalPages;
+    if (unread?.length) doc.unread = unread;
     doc.chunkCount = chunks.length;
   } catch (err) {
     console.error(`Failed to index document ${id}`, err);

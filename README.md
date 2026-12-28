@@ -11,7 +11,8 @@ Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3*
 - **Accounts.** Email and password sign-up and login (bcrypt hashes, signed httpOnly session cookie). Sign-up can close by itself after a set number of accounts, for one family or a small group.
 - **Chat.** Streaming replies, chat history in the sidebar, Markdown and LaTeX math, stop button, mobile layout.
 - **Uploads in the chat.** 📎 button, drag and drop or paste. A file a student adds is used in that chat only. Supports PDF, DOCX, TXT/MD/CSV and images (PNG/JPG/GIF/WebP).
-  - Photos and scanned PDFs are transcribed with Claude's vision, so a phone photo of a worksheet becomes searchable text.
+  - Photos and scanned PDFs are transcribed by a vision model, so a phone photo of a worksheet becomes searchable text. Scans are read one page at a time (up to 100 pages a file), and the file list names any page that couldn't be read.
+  - Search combines meaning with exact words, numbers and page numbers, so "question 3 on page 12" and one word problem among many similar ones are found. If a book's printed page numbers differ from the PDF's, the printed ones count (`src/lib/rag/rank.ts`, `words.ts`).
   - A picture attached to a message is also shown to Claude for that turn.
 - **Speaking instead of typing.** The microphone button turns speech into text with **Amazon Transcribe** and puts it in the message box, so it can be checked before sending. Recordings aren't saved. Browsers only allow the microphone on https pages and on `localhost`.
 - **A RAG index for each user.** Files are chunked, embedded and stored under the user's own partition. Each question retrieves the best passages from *that* child's library, their answer keys and the files sent in the same chat (`usableIn` in `src/lib/repo/documents.ts`). Files attached to the current message always contribute passages. Replies cite their sources as numbered chips that open the original file.
@@ -23,7 +24,7 @@ Built on **Claude on Amazon Bedrock**, **Amazon Titan embeddings**, **Amazon S3*
 - **Memory between chats.** Happy keeps one short learning note per student (what they can do, what is tricky, what they like), brings it up to date when a new chat starts and uses it there. Worries, personal details and blocked messages are kept out. It can be read, edited, cleared or switched off in Settings (`src/lib/tutor/memory.ts`).
 - **Parent page.** `/parent` opens with a password of its own. For each child:
   - **Learning** shows what is going well and what needs practice, then a short summary of each chat with the child's own words as proof (`src/lib/tutor/summary-note.ts`). The app counts the help they needed itself. Blocked messages and messages that sound like a worry are kept out of the summaries.
-  - **Read the chat** shows a chat word for word, including one the child deleted: with a parent page, deleting only takes a chat off the child's own list. The parent can delete it for good. The app tells children this.
+  - **Read the chat** shows a chat word for word. When this page is on, chats can only be deleted here, not by the child. Settings tells children both.
   - **Files** fills the child's library, or adds an answer key. Happy gets passages from a key in a separate `<answer_key>` block, uncited, and the child's screens never list or open it.
   - **Teaching note** is a short text about the child (tone, pace, interests, what helps), like a `CLAUDE.md` for each child. It goes into the system prompt, outranks the child's own style choice, and can't change the hint rule or the safety rules (`guideBlock` in `src/lib/tutor/prompt.ts`).
 

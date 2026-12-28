@@ -10,7 +10,7 @@ export function AssistantRow({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex gap-3">
       <Sun className="mt-0.5 h-8 w-8 shrink-0" />
-      <div className="min-w-0 flex-1 pt-1">{children}</div>
+      <div className="over-scene-box min-w-0 flex-1 pt-1">{children}</div>
     </div>
   );
 }

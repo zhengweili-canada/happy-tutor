@@ -310,9 +310,13 @@ export async function* runTurn(input: {
       : input.message || attachments.map((a) => a.name).join(", ");
   const usable = usableIn(await listDocuments(user.id), conv.id);
   const focusDocIds = attachments.map((a) => a.docId);
-  const found = await retrieve(user.id, query, { docIds: [...usable.map((d) => d.id), ...focusDocIds], focusDocIds });
   // Answer keys go in without a number, so they are never cited or linked for the student.
   const keys = new Set(usable.filter((d) => d.answers).map((d) => d.id));
+  const found = await retrieve(user.id, query, {
+    docIds: [...usable.map((d) => d.id), ...focusDocIds],
+    focusDocIds,
+    keyDocIds: [...keys],
+  });
   const hits = found.filter((h) => !keys.has(h.docId));
   const answerKey = found.filter((h) => keys.has(h.docId)).map((h) => ({ page: h.page, text: h.text }));
   const excerpts: Excerpt[] = hits.map((h, i) => ({ n: i + 1, docName: h.docName, page: h.page, text: h.text }));
